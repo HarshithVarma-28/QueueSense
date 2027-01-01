@@ -123,7 +123,13 @@ flowchart LR
 
 ## Quick Start
 
-### Option A — Launch the Multi-Lane Store Hub & Live Simulator (30 Seconds)
+### Option A — Windows Desktop App (`QueueSense.exe` — USB Plug & Play)
+
+1. Download **`QueueSense.exe`** from the **[GitHub Releases](https://github.com/HarshithVarma-28/QueueSense/releases)** page (or build locally with `.\releases\build_windows.ps1`).
+2. Plug your QueueSense ESP32 into any USB port on your Windows PC and open **`QueueSense.exe`** (or run `python desktop/QueueSenseDesktop.py` from source).
+3. **Auto-Connect & Digital Twin:** The app automatically scans COM ports, connects at `115200` baud, displays the live OLED Digital Twin + HC-SR04 Ultrasonic Radar + USB Serial Monitor, and gives one-click access to the Multi-Lane Store Hub, Entrance Kiosk, ROI Studio, Execution Videos, and Firmware.
+
+### Option B — Launch the Multi-Lane Store Hub & Live Simulator (30 Seconds)
 
 ```bash
 # 1. Clone and install dependencies

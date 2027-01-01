@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QueueSense Studio — Windows Desktop Hardware &amp; Store Suite</title>
+  <style>
+    :root {
+      --bg: #050914;
+      --sidebar: #091021;
+      --card: rgba(15, 23, 42, 0.86);
+      --card-solid: #0f172a;
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --teal: #14b8a6;
+      --cyan: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    * { box-sizing: border-box; font-family: "Segoe UI", Inter, -apple-system, BlinkMacSystemFont, sans-serif; }
+    html, body { margin: 0; height: 100%; background: radial-gradient(circle at 18% 12%, #0d2538 0%, var(--bg) 55%); color: var(--text); overflow: hidden; }
+
+    .app-shell { display: grid; grid-template-columns: 256px 1fr; height: 100vh; }
+
+    /* Sidebar */
+    .sidebar {
+      background: var(--sidebar);
+      border-right: 1px solid var(--border);
+      padding: 20px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .logo-box {
+      background: linear-gradient(125deg, #be123c 0%, #0f766e 60%, #14b8a6 100%);
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.35);
+    }
+    .logo-box h1 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+    .logo-box p { margin: 4px 0 0; font-size: 11px; opacity: 0.9; }
+
+    .nav-list { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; }
+    .nav-btn {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      padding: 11px 13px;
+      border-radius: 11px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: all 0.22s var(--ease);
+    }
+    .nav-btn:hover { background: rgba(255, 255, 255, 0.04); color: var(--text); transform: translateX(2px); }
+    .nav-btn.active {
+      background: linear-gradient(90deg, rgba(20, 184, 166, 0.18), rgba(56, 189, 248, 0.08));
+      border-color: rgba(45, 212, 191, 0.38);
+      color: #fff;
+    }
+    .nav-sub { display: block; font-size: 10px; color: var(--muted); font-weight: 500; margin-top: 1px; }
+
+    .usb-pill-side {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 12px;
+    }
+    .status-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 7px; background: var(--amber); transition: background 0.3s; }
+    .status-dot.on { background: var(--green); box-shadow: 0 0 10px var(--green); }
+
+    /* Main Content Area */
+    .main { overflow-y: auto; padding: 22px 26px; display: flex; flex-direction: column; gap: 18px; }
+    .view { display: none; flex-direction: column; gap: 18px; animation: fadeSlide 0.28s var(--ease); }
+    .view.active { display: flex; }
+    @keyframes fadeSlide { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    .header-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+    .header-row h2 { margin: 0; font-size: 23px; font-weight: 800; }
+    .header-row p { margin: 3px 0 0; font-size: 13px; color: var(--muted); }
+
+    .card {
+      background: var(--card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 20px;
+      transition: border-color 0.2s var(--ease);
+    }
+    .grid-2 { display: grid; grid-template-columns: 1.1fr 1fr; gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .lbl { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+    .big-num { font-size: 32px; font-weight: 800; margin-top: 6px; }
+
+    /* Buttons & Inputs */
+    .btn {
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      transition: transform 0.14s var(--ease), opacity 0.14s;
+    }
+    .btn:hover { opacity: 0.92; transform: translateY(-1px); }
+    .btn:active { transform: scale(0.98); }
+    .btn-teal { background: linear-gradient(135deg, #0d9488, #0ea5e9); }
+    .btn-blue { background: #0284c7; }
+    .btn-green { background: #16a34a; }
+    .btn-slate { background: #334155; border-color: var(--border); }
+    .btn-red { background: #dc2626; }
+    select, input[type="number"], input[type="range"] {
+      background: #070d1d;
+      color: #fff;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 11px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    /* Digital Twin OLED Screen */
+    .oled-bezel {
+      background: #020617;
+      border: 3px solid #1e293b;
+      border-radius: 14px;
+      padding: 16px 18px;
+      font-family: "Consolas", "Cascadia Mono", monospace;
+      box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.85), 0 12px 24px rgba(0, 0, 0, 0.45);
+    }
+    .oled-yellow { color: #facc15; font-size: 13px; font-weight: 700; letter-spacing: 0.08em; border-bottom: 1px solid rgba(250, 204, 21, 0.35); padding-bottom: 6px; }
+    .oled-cyan { color: #38bdf8; margin-top: 10px; }
+    .oled-wait { font-size: 32px; font-weight: 900; letter-spacing: 0.04em; }
+    .oled-meta { font-size: 13px; margin-top: 8px; border-top: 1px dashed rgba(56, 189, 248, 0.35); padding-top: 8px; display: flex; justify-content: space-between; }
+
+    /* Traffic Lights */
+    .leds-row { display: flex; gap: 14px; align-items: center; margin-top: 14px; }
+    .led-pill {
+      flex: 1;
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: #070d1d;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 12px;
+      font-weight: 700;
+      opacity: 0.45;
+      transition: all 0.25s var(--ease);
+    }
+    .led-pill.lit { opacity: 1; transform: scale(1.02); }
+    .led-pill.lit.fast { border-color: var(--green); background: rgba(34, 197, 94, 0.12); }
+    .led-pill.lit.mod { border-color: var(--amber); background: rgba(245, 158, 11, 0.12); }
+    .led-pill.lit.busy { border-color: var(--red); background: rgba(239, 68, 68, 0.12); }
+    .bulb { width: 12px; height: 12px; border-radius: 50%; }
+
+    /* Ultrasonic Radar Bar */
+    .radar-track { height: 14px; border-radius: 999px; background: #070d1d; border: 1px solid var(--border); position: relative; overflow: hidden; margin-top: 8px; }
+    .radar-fill { height: 100%; background: linear-gradient(90deg, var(--teal), var(--cyan)); transition: width 0.3s var(--ease); }
+    .radar-thresh { position: absolute; top: 0; bottom: 0; left: 66.7%; width: 2px; background: var(--amber); }
+
+    .serial-console {
+      background: #030712;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      height: 170px;
+      overflow-y: auto;
+      font-family: "Consolas", monospace;
+      font-size: 11.5px;
+      color: #a5f3fc;
+      line-height: 1.5;
+    }
+
+    .notion-chip {
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: #cbd5e1;
+      line-height: 1.45;
+    }
+    .badge { padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; color: #fff; }
+    .FAST { background: var(--green); } .MODERATE { background: var(--amber); } .BUSY { background: var(--red); }
+
+    .lanes-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .lane-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+    .lane-card.is-fastest { border-color: rgba(34, 197, 94, 0.65); }
+
+    video, img.preview { width: 100%; border-radius: 12px; border: 1px solid var(--border); background: #020617; }
+    pre.code-box { background: #030712; border: 1px solid var(--border); border-radius: 12px; padding: 14px; font-size: 11.5px; color: #cbd5e1; max-height: 280px; overflow: auto; }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div>
+      <div class="logo-box">
+        <h1>QueueSense Studio</h1>
+        <p>Know Your Wait Before You Stand!</p>
+      </div>
+
+      <div class="nav-list">
+        <button class="nav-btn active" onclick="switchView('usb', this)">
+          <span>🔌</span>
+          <span>USB Live Hardware<span class="nav-sub">Plug &amp; Play Digital Twin</span></span>
+        </button>
+        <button class="nav-btn" onclick="switchView('hub', this)">
+          <span>🏬</span>
+          <span>Multi-Lane Command<span class="nav-sub">Live Store Balancing &amp; SLA</span></span>
+        </button>
+        <button class="nav-btn" onclick="switchView('kiosk', this)">
+          <span>📺</span>
+          <span>Customer Signage<span class="nav-sub">Entrance TV Scoreboard</span></span>
+        </button>
+        <button class="nav-btn" onclick="switchView('roi', this)">
+          <span>💰</span>
+          <span>Business ROI Studio<span class="nav-sub">Walkout Recovery &amp; Payback</span></span>
+        </button>
+        <button class="nav-btn" onclick="switchView('vault', this)">
+          <span>🎬</span>
+          <span>Project &amp; Media Vault<span class="nav-sub">Videos, Schematics &amp; Code</span></span>
+        </button>
+      </div>
+    </div>
+
+    <div class="usb-pill-side">
+      <div><span class="status-dot" id="side-usb-dot"></span><strong id="side-usb-title">USB Scanning...</strong></div>
+      <div id="side-usb-sub" style="color:var(--muted);font-size:11px;margin-top:4px">Plug in ESP32 via USB or use Virtual Mode</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <!-- TAB 1: USB PLUG & PLAY HARDWARE TWIN -->
+    <section id="view-usb" class="view active">
+      <div class="header-row">
+        <div>
+          <h2>USB Plug &amp; Play Hardware Bridge</h2>
+          <p>Connect your QueueSense ESP32 via USB to inspect live sensors, control the lane, and sync automatically into the Store Hub.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <select id="com-select" style="min-width:190px"></select>
+          <button class="btn btn-slate" onclick="refreshUsb()">Scan USB</button>
+          <button class="btn btn-teal" onclick="connectSelectedUsb()">Connect</button>
+          <button class="btn btn-blue" onclick="connectVirtualUsb()">Virtual USB Demo</button>
+          <button class="btn btn-slate" onclick="disconnectUsb()">Disconnect</button>
+        </div>
+      </div>
+
+      <div class="notion-chip">
+        <strong>How QueueSense Works (In 10 Seconds):</strong>
+        <strong>① Entry IR Gate (D13)</strong> adds <code>+1</code> when someone enters •
+        <strong>② HC-SR04 Ultrasonic (D5/D18)</strong> times how fast the cashier finishes billing •
+        <strong>③ Exit IR Gate (D12)</strong> subtracts <code>-1</code> when they leave •
+        <strong>④ Formula:</strong> <code>Estimated Wait = People in Line × Rolling Avg Billing Time</code>.
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+            <span class="lbl">Live 0.96" OLED Hardware Digital Twin</span>
+            <span class="badge FAST" id="twin-band">FAST</span>
+          </div>
+
+          <div class="oled-bezel">
+            <div class="oled-yellow" id="oled-top">QUEUESENSE  KLH B08</div>
+            <div class="oled-cyan">
+              <div class="oled-wait" id="oled-wait">WAIT: 0M</div>
+              <div class="oled-meta">
+                <span id="oled-line">IN LINE: 0 [FAST]</span>
+                <span id="oled-avg">AVG:2.0M DESK:FREE</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="leds-row">
+            <div class="led-pill lit fast" id="led-fast"><span class="bulb" style="background:var(--green)"></span>FAST (0–5m)</div>
+            <div class="led-pill" id="led-mod"><span class="bulb" style="background:var(--amber)"></span>MODERATE (6–10m)</div>
+            <div class="led-pill" id="led-busy"><span class="bulb" style="background:var(--red)"></span>BUSY (&gt;10m)</div>
+          </div>
+
+          <div style="margin-top:16px">
+            <div style="display:flex;justify-content:space-between;font-size:12px">
+              <span class="lbl">HC-SR04 Billing Desk Radar (Threshold: 80 cm)</span>
+              <strong id="us-dist-label" style="color:var(--cyan)">180 cm • FREE</strong>
+            </div>
+            <div class="radar-track">
+              <div class="radar-fill" id="us-bar" style="width:100%"></div>
+              <div class="radar-thresh" title="80 cm presence threshold"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="display:flex;flex-direction:column;gap:12px">
+          <div class="lbl">Direct USB Hardware Controls &amp; Calibration</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px">
+            <button class="btn btn-blue" onclick="sendUsbCmd('ENTRY')">+1 Shopper Entry (USB)</button>
+            <button class="btn btn-green" onclick="sendUsbCmd('EXIT')">-1 Shopper Exit (USB)</button>
+            <button class="btn btn-teal" onclick="sendUsbCmd('DESK_TOGGLE')">Toggle Desk Presence</button>
+            <button class="btn btn-slate" onclick="sendUsbCmd('RESET')">Reset Counter</button>
+          </div>
+
+          <div style="background:#070d1d;border:1px solid var(--border);border-radius:10px;padding:11px 13px">
+            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px">
+              <span class="lbl">Calibrate Avg Billing Pace</span>
+              <strong id="cal-val" style="color:var(--teal)">2.0 min/person</strong>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <input type="range" id="cal-slider" min="0.5" max="5.0" step="0.25" value="2.0" style="flex:1"
+                     oninput="document.getElementById('cal-val').textContent=Number(this.value).toFixed(2)+' min/person'">
+              <button class="btn btn-teal" onclick="sendUsbCmd('SET_AVG:'+document.getElementById('cal-slider').value)">Apply</button>
+            </div>
+          </div>
+
+          <div class="grid-4" style="grid-template-columns:1fr 1fr">
+            <div class="card" style="padding:10px 12px"><div class="lbl">Total Served</div><div id="twin-served" style="font-size:22px;font-weight:800;margin-top:4px">0</div></div>
+            <div class="card" style="padding:10px 12px"><div class="lbl">Last Event</div><div id="twin-event" style="font-size:12px;font-weight:700;margin-top:6px;color:var(--cyan)">Waiting...</div></div>
+          </div>
+
+          <div class="lbl">Live USB Serial Telemetry Monitor (115200 Baud)</div>
+          <div class="serial-console" id="serial-console">Waiting for device telemetry...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: MULTI-LANE STORE COMMAND CENTER -->
+    <section id="view-hub" class="view">
+      <div class="header-row">
+        <div>
+          <h2>Multi-Lane Store Command Center</h2>
+          <p>Live store-wide visibility: your USB-connected ESP32 node merges automatically alongside all checkout counters.</p>
+        </div>
+        <button class="btn btn-teal" onclick="toggleSim()" id="hub-sim-btn">Pause Traffic Sim</button>
+      </div>
+
+      <div class="notion-chip" style="border-color:rgba(34,197,94,0.4);background:rgba(34,197,94,0.08)">
+        <strong>Fastest Lane Recommendation:</strong> <span id="hub-fastest">Calculating...</span>
+      </div>
+
+      <div class="grid-4">
+        <div class="card"><div class="lbl">Shoppers Waiting</div><div class="big-num" id="hub-waiting">0</div></div>
+        <div class="card"><div class="lbl">Store Avg Wait</div><div class="big-num" id="hub-avg" style="color:var(--teal)">0.0m</div></div>
+        <div class="card"><div class="lbl">Total Served</div><div class="big-num" id="hub-served">0</div></div>
+        <div class="card"><div class="lbl">SLA (&le;10 min)</div><div class="big-num" id="hub-sla" style="color:var(--green)">100%</div></div>
+      </div>
+
+      <div class="lanes-grid" id="hub-lanes"></div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="lbl">Live Wait-Time Trend (Minutes per Lane)</div>
+          <canvas id="hubChart" width="600" height="200" style="width:100%;height:200px;background:#070d1d;border-radius:10px;margin-top:10px"></canvas>
+        </div>
+        <div class="card">
+          <div class="lbl">Manager Load-Balancing Alerts</div>
+          <div id="hub-alerts" style="display:flex;flex-direction:column;gap:8px;margin-top:10px"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: CUSTOMER SIGNAGE KIOSK -->
+    <section id="view-kiosk" class="view">
+      <div class="header-row">
+        <div>
+          <h2>Customer Entrance Signage Kiosk</h2>
+          <p>Mount this zero-clutter scoreboard on an entrance TV or tablet so shoppers instantly choose the fastest counter.</p>
+        </div>
+        <a class="btn btn-teal" href="/kiosk" target="_blank" style="text-decoration:none">Pop Out Fullscreen Window ↗</a>
+      </div>
+      <iframe src="/kiosk" style="width:100%;height:72vh;border:1px solid var(--border);border-radius:16px;background:#050811"></iframe>
+    </section>
+
+    <!-- TAB 4: BUSINESS ROI STUDIO -->
+    <section id="view-roi" class="view">
+      <div class="header-row">
+        <div>
+          <h2>Business Owner ROI &amp; Impact Studio</h2>
+          <p>See how quickly QueueSense pays for itself by stopping checkout walkouts across supermarkets, canteens, and clinics.</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card" style="display:flex;flex-direction:column;gap:12px">
+          <div class="lbl">Your Store / Venue Parameters</div>
+          <div class="grid-4" style="grid-template-columns:1fr 1fr">
+            <div><div class="lbl" style="margin-bottom:4px">Checkout Lanes</div><input id="r-lanes" type="number" value="4" min="1" style="width:100%" oninput="runRoi()"></div>
+            <div><div class="lbl" style="margin-bottom:4px">Daily Customers</div><input id="r-cust" type="number" value="600" min="10" style="width:100%" oninput="runRoi()"></div>
+            <div><div class="lbl" style="margin-bottom:4px">Avg Basket (₹)</div><input id="r-basket" type="number" value="450" min="10" style="width:100%" oninput="runRoi()"></div>
+            <div><div class="lbl" style="margin-bottom:4px">Peak Walkout (%)</div><input id="r-walk" type="number" value="8" step="0.5" style="width:100%" oninput="runRoi()"></div>
+          </div>
+          <div class="grid-4" style="grid-template-columns:1fr 1fr">
+            <div class="card"><div class="lbl">Hardware CapEx</div><div class="big-num" id="r-capex" style="font-size:24px">₹5,780</div></div>
+            <div class="card"><div class="lbl">Payback Time</div><div class="big-num" id="r-payback" style="font-size:24px;color:var(--green)">0.8 days</div></div>
+            <div class="card"><div class="lbl">Monthly Recovered</div><div class="big-num" id="r-monthly" style="font-size:24px;color:var(--teal)">₹2,26,800</div></div>
+            <div class="card"><div class="lbl">1-Year ROI</div><div class="big-num" id="r-pct" style="font-size:24px;color:var(--cyan)">3,824%</div></div>
+          </div>
+        </div>
+
+        <div class="card" style="display:flex;flex-direction:column;gap:10px">
+          <div class="lbl">Where Businesses Deploy QueueSense</div>
+          <div class="notion-chip"><strong>🛒 Supermarkets:</strong> Stops shoppers from picking slow trolley lanes—reduces basket abandonment at peak weekend hours.</div>
+          <div class="notion-chip"><strong>🍽️ Campus Canteens &amp; QSRs:</strong> Lets students check live wait minutes before walking over during 15-minute lunch breaks.</div>
+          <div class="notion-chip"><strong>🏥 Clinics &amp; Pharmacies:</strong> Ultrasonic desk timer measures true consultation/billing speed for calm waiting rooms.</div>
+          <div class="notion-chip"><strong>🔒 100% Privacy-Safe &amp; Offline-Ready:</strong> Zero cameras, zero cloud fees—runs locally on ESP32 + optional store PC.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: PROJECT & MEDIA VAULT -->
+    <section id="view-vault" class="view">
+      <div class="header-row">
+        <div>
+          <h2>Project Blueprint, Videos &amp; Firmware Vault</h2>
+          <p>Everything built into QueueSense—wiring schematic, assembly videos, live hardware photos, slide decks, and ESP32 firmware.</p>
+        </div>
+        <button class="btn btn-slate" onclick="openAsset('docs/presentations/B08.pptx')">Open Presentation Deck (PPTX)</button>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="lbl" style="margin-bottom:10px">Hardware Pinout &amp; 5V→3.3V Safety Schematic</div>
+          <img class="preview" src="/assets/hardware/pinout.svg" alt="QueueSense Pinout Schematic" />
+        </div>
+        <div class="card">
+          <div class="lbl" style="margin-bottom:10px">Real-Kit Assembly &amp; Execution Video</div>
+          <video controls preload="metadata" poster="/assets/media/photos/assembly_guide_preview.jpg">
+            <source src="/assets/media/videos/QueueSense_Real_Kit_Assembly_Guide.mp4" type="video/mp4" />
+          </video>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="card"><div class="lbl" style="margin-bottom:8px">Breadboard Prototype</div><img class="preview" src="/assets/media/photos/breadboard_assembly.jpg" /></div>
+        <div class="card"><div class="lbl" style="margin-bottom:8px">Enclosed Unit + Live OLED</div><img class="preview" src="/assets/media/photos/enclosed_prototype_oled.jpg" /></div>
+        <div class="card"><div class="lbl" style="margin-bottom:8px">ESP32 Wi-Fi Dashboard</div><img class="preview" src="/assets/media/photos/live_web_dashboard.jpg" /></div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <span class="lbl">ESP32 Firmware Source (firmware/QueueSense/QueueSense.ino)</span>
+          <button class="btn btn-slate" onclick="openAsset('firmware/QueueSense/QueueSense.ino')">Open in Editor / Arduino IDE</button>
+        </div>
+        <pre class="code-box" id="fw-preview">Loading firmware...</pre>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+const chartHist = {};
+const colors = { "LANE-01": "#38bdf8", "LANE-02": "#f97316", "LANE-03": "#22c55e", "LANE-04": "#a855f7" };
+
+function switchView(name, btn) {
+  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+  document.getElementById("view-" + name).classList.add("active");
+  btn.classList.add("active");
+}
+
+function renderUsb(u) {
+  const dot = document.getElementById("side-usb-dot");
+  const title = document.getElementById("side-usb-title");
+  const sub = document.getElementById("side-usb-sub");
+
+  if (u.connected) {
+    dot.classList.add("on");
+    title.textContent = u.mode === "virtual" ? "Virtual USB Active" : `USB Connected (${u.port})`;
+    sub.textContent = `115200 baud • Firmware v${u.firmware_version}`;
+  } else {
+    dot.classList.remove("on");
+    title.textContent = "USB Auto-Scan Ready";
+    sub.textContent = u.last_error || "Plug in ESP32 USB or click Virtual USB Demo";
+  }
+
+  const sel = document.getElementById("com-select");
+  const prev = sel.value;
+  if (!u.available_ports.length) {
+    sel.innerHTML = `<option value="">No USB COM ports detected</option>`;
+  } else {
+    sel.innerHTML = u.available_ports.map(p =>
+      `<option value="${p.device}">${p.device} — ${p.description}${p.is_esp32_likely ? " ★ ESP32" : ""}</option>`
+    ).join("");
+    if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
+  }
+
+  const t = u.device_telemetry || {};
+  const count = Number(t.queue_count ?? 0);
+  const avg = Number(t.avg_billing_min ?? 2.0);
+  const wait = Number(t.estimated_wait_min ?? (count * avg));
+  const band = t.status_band || (wait <= 5 ? "FAST" : (wait <= 10 ? "MODERATE" : "BUSY"));
+  const deskBusy = Boolean(t.desk_busy);
+  const dist = Number(t.desk_distance_cm ?? 180);
+
+  document.getElementById("oled-top").textContent = `QUEUESENSE  ${t.lane_label || "KLH B08"}`;
+  document.getElementById("oled-wait").textContent = `WAIT: ${Math.round(wait)}M`;
+  document.getElementById("oled-line").textContent = `IN LINE: ${count} [${band === "MODERATE" ? "MOD" : band}]`;
+  document.getElementById("oled-avg").textContent = `AVG:${avg.toFixed(1)}M DESK:${deskBusy ? "BUSY" : "FREE"}`;
+
+  const badge = document.getElementById("twin-band");
+  badge.textContent = band;
+  badge.className = "badge " + band;
+
+  document.getElementById("led-fast").className = "led-pill" + (band === "FAST" ? " lit fast" : "");
+  document.getElementById("led-mod").className = "led-pill" + (band === "MODERATE" ? " lit mod" : "");
+  document.getElementById("led-busy").className = "led-pill" + (band === "BUSY" ? " lit busy" : "");
+
+  const clamped = Math.min(120, Math.max(0, dist));
+  document.getElementById("us-bar").style.width = `${(clamped / 120) * 100}%`;
+  document.getElementById("us-dist-label").textContent = `${dist.toFixed(0)} cm • ${deskBusy ? "BUSY (Timing)" : "FREE"}`;
+
+  document.getElementById("twin-served").textContent = t.total_served ?? 0;
+  document.getElementById("twin-event").textContent = t.last_event || "Ready";
+
+  const consoleEl = document.getElementById("serial-console");
+  if (u.serial_logs && u.serial_logs.length) {
+    consoleEl.innerHTML = u.serial_logs.map(l => `<div>${l.replace(/</g,"&lt;")}</div>`).join("");
+    consoleEl.scrollTop = consoleEl.scrollHeight;
+  }
+}
+
+function renderHub(snap) {
+  document.getElementById("hub-waiting").textContent = snap.total_waiting;
+  document.getElementById("hub-avg").textContent = snap.store_avg_wait_min.toFixed(1) + "m";
+  document.getElementById("hub-served").textContent = snap.total_served;
+  document.getElementById("hub-sla").textContent = snap.sla_compliance_pct.toFixed(1) + "%";
+  document.getElementById("hub-sim-btn").textContent = snap.simulator_running ? "Pause Traffic Sim" : "Resume Traffic Sim";
+  document.getElementById("hub-fastest").textContent = snap.fastest_lane_label
+    ? `${snap.fastest_lane_label} (${snap.fastest_lane_id}) — ${snap.fastest_wait_min.toFixed(1)} mins`
+    : "All clear";
+
+  document.getElementById("hub-lanes").innerHTML = snap.lanes.map(l => `
+    <div class="lane-card ${l.lane_id === snap.fastest_lane_id ? "is-fastest" : ""}">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong>${l.lane_label}</strong>
+        <span class="badge ${l.status_band}">${l.status_band}</span>
+      </div>
+      <div style="font-size:28px;font-weight:800">${l.estimated_wait_min.toFixed(1)} <span style="font-size:13px;color:var(--muted)">mins</span></div>
+      <div style="font-size:12px;color:var(--muted)">In Line: <b>${l.queue_count}</b> • Avg: <b>${l.avg_billing_min.toFixed(2)}m</b> • Source: <b>${l.source}</b></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 0.7fr;gap:6px">
+        <button class="btn btn-blue" onclick="laneAct('${l.lane_id}','entry')">+1</button>
+        <button class="btn btn-green" onclick="laneAct('${l.lane_id}','exit')">-1</button>
+        <button class="btn btn-slate" onclick="laneAct('${l.lane_id}','reset')">Reset</button>
+      </div>
+    </div>
+  `).join("");
+
+  document.getElementById("hub-alerts").innerHTML = snap.alerts.length
+    ? snap.alerts.map(a => `<div class="notion-chip"><strong>${a.title}:</strong> ${a.message}</div>`).join("")
+    : `<div class="notion-chip">All lanes operating smoothly within SLA (&le;10 mins).</div>`;
+
+  for (const l of snap.lanes) {
+    if (!chartHist[l.lane_id]) chartHist[l.lane_id] = [];
+    chartHist[l.lane_id].push(l.estimated_wait_min);
+    if (chartHist[l.lane_id].length > 35) chartHist[l.lane_id].shift();
+  }
+  drawHubChart();
+}
+
+function drawHubChart() {
+  const c = document.getElementById("hubChart");
+  const ctx = c.getContext("2d");
+  ctx.clearRect(0, 0, c.width, c.height);
+  const toY = v => c.height - 20 - (Math.min(v, 18) / 18) * (c.height - 34);
+  Object.entries(chartHist).forEach(([lid, pts], idx) => {
+    if (pts.length < 2) return;
+    ctx.strokeStyle = colors[lid] || ["#38bdf8","#f97316","#22c55e","#a855f7"][idx % 4];
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    pts.forEach((v, i) => {
+      const x = 16 + (i / 34) * (c.width - 32);
+      const y = toY(v);
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  });
+}
+
+async function refreshUsb() {
+  const r = await fetch("/api/v1/usb/status");
+  renderUsb(await r.json());
+}
+async function connectSelectedUsb() {
+  const port = document.getElementById("com-select").value;
+  if (!port) return refreshUsb();
+  const r = await fetch("/api/v1/usb/connect", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({port}) });
+  renderUsb(await r.json());
+}
+async function connectVirtualUsb() {
+  const r = await fetch("/api/v1/usb/connect", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({port:"VIRTUAL"}) });
+  renderUsb(await r.json());
+}
+async function disconnectUsb() {
+  const r = await fetch("/api/v1/usb/disconnect", { method: "POST" });
+  renderUsb(await r.json());
+}
+async function sendUsbCmd(command) {
+  const r = await fetch("/api/v1/usb/command", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({command}) });
+  renderUsb(await r.json());
+}
+async function laneAct(lid, act) {
+  const r = await fetch(`/api/v1/lanes/${lid}/${act}`, { method: "POST" });
+  renderHub(await r.json());
+}
+async function toggleSim() {
+  await fetch("/api/v1/simulator/toggle", { method: "POST" });
+}
+async function runRoi() {
+  const payload = {
+    num_lanes: Number(document.getElementById("r-lanes").value) || 4,
+    daily_customers: Number(document.getElementById("r-cust").value) || 600,
+    avg_basket_value_inr: Number(document.getElementById("r-basket").value) || 450,
+    peak_walkout_rate_pct: Number(document.getElementById("r-walk").value) || 8
+  };
+  const r = await fetch("/api/v1/analytics/roi", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload) });
+  const d = await r.json();
+  document.getElementById("r-capex").textContent = "₹" + d.total_hardware_capex_inr.toLocaleString();
+  document.getElementById("r-payback").textContent = d.payback_days + " days";
+  document.getElementById("r-monthly").textContent = "₹" + Math.round(d.monthly_recovered_revenue_inr).toLocaleString();
+  document.getElementById("r-pct").textContent = d.first_year_roi_pct.toLocaleString() + "%";
+}
+async function openAsset(relative_path) {
+  await fetch("/api/v1/project/open", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({relative_path}) });
+}
+
+function connectWs() {
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  const ws = new WebSocket(`${proto}://${location.host}/ws/live`);
+  ws.onmessage = e => renderHub(JSON.parse(e.data));
+  ws.onclose = () => setTimeout(connectWs, 1500);
+}
+
+fetch("/api/v1/project/assets").then(r => r.json()).then(d => {
+  document.getElementById("fw-preview").textContent = d.firmware_snippet || "Firmware source loaded.";
+});
+fetch("/api/v1/lanes").then(r => r.json()).then(renderHub);
+refreshUsb();
+setInterval(refreshUsb, 1500);
+runRoi();
+connectWs();
+</script>
+</body>
+</html>

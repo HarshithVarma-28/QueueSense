@@ -1,0 +1,51 @@
+name: Build & Publish Windows Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows-release:
+    name: Build QueueSense.exe (Windows x64)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install runtime and PyInstaller dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller pillow
+
+      - name: Run full test suite before packaging
+        run: python -m unittest discover -s tests -v
+
+      - name: Build standalone QueueSense.exe
+        run: |
+          pyinstaller --noconfirm --clean --distpath releases --workpath build_tmp desktop/QueueSense.spec
+          Compress-Archive -Path releases/QueueSense.exe,README.md,LICENSE -DestinationPath releases/QueueSense-Windows-x64.zip -Force
+
+      - name: Verify built QueueSense.exe
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "releases/QueueSense.exe" -ArgumentList "--headless-smoke" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { exit $p.ExitCode }
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            releases/QueueSense.exe
+            releases/QueueSense-Windows-x64.zip
+          generate_release_notes: true

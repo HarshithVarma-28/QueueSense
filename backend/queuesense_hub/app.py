@@ -1,24 +1,68 @@
-"""FastAPI application for QueueSense Multi-Lane Command Center & Customer Signage Hub."""
+"""FastAPI application for QueueSense Multi-Lane Command Center, Desktop USB Hub & Customer Signage."""
 
 from __future__ import annotations
 
 import asyncio
 import os
+import subprocess
+import sys
 from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
 
 from .engine import calculate_business_roi
 from .models import DeskUpdateIn, LaneTelemetryIn, RoiAnalysis, RoiRequest, StoreSnapshot
 from .simulator import MultiLaneManager
 from .storage import TelemetryStore
+from .usb_bridge import UsbSerialBridge, UsbStatusSnapshot
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-DASHBOARD_DIR = REPO_ROOT / "dashboard"
-DEFAULT_DB = os.getenv("QUEUESENSE_DB_PATH", str(REPO_ROOT / "queuesense_telemetry.db"))
+
+def resolve_resource_root() -> Path:
+    """Resolve asset root both in source checkout and PyInstaller frozen bundles."""
+    meipass = getattr(sys, "_MEIPASS", None)
+    if meipass:
+        return Path(meipass)
+    return Path(__file__).resolve().parents[2]
+
+
+RESOURCE_ROOT = resolve_resource_root()
+DASHBOARD_DIR = RESOURCE_ROOT / "dashboard"
+MEDIA_DIR = RESOURCE_ROOT / "media"
+HARDWARE_DIR = RESOURCE_ROOT / "hardware"
+FIRMWARE_DIR = RESOURCE_ROOT / "firmware"
+DOCS_DIR = RESOURCE_ROOT / "docs"
+
+
+def default_db_path() -> str:
+    env_db = os.getenv("QUEUESENSE_DB_PATH")
+    if env_db:
+        return env_db
+    if getattr(sys, "frozen", False):
+        app_data = Path(os.getenv("LOCALAPPDATA", Path.home())) / "QueueSense"
+        app_data.mkdir(parents=True, exist_ok=True)
+        return str(app_data / "queuesense_telemetry.db")
+    return str(RESOURCE_ROOT / "queuesense_telemetry.db")
+
+
+class UsbConnectRequest(BaseModel):
+    port: str
+    baudrate: int = 115200
+
+
+class UsbCommandRequest(BaseModel):
+    command: str
+
+
+class UsbAutoConnectRequest(BaseModel):
+    enabled: bool
+
+
+class OpenAssetRequest(BaseModel):
+    relative_path: str
 
 
 class ConnectionHub:
@@ -48,13 +92,16 @@ class ConnectionHub:
 def create_app(db_path: str | Path | None = None, enable_background_loop: bool = True) -> FastAPI:
     """Create and configure a QueueSense Hub FastAPI instance."""
     manager = MultiLaneManager(rng_seed=42)
-    store = TelemetryStore(db_path or DEFAULT_DB)
+    store = TelemetryStore(db_path or default_db_path())
     ws_hub = ConnectionHub()
+    usb_bridge = UsbSerialBridge(manager=manager)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
         task: asyncio.Task | None = None
         if enable_background_loop:
+            usb_bridge.start()
+
             async def tick_loop() -> None:
                 tick_count = 0
                 while True:
@@ -70,6 +117,8 @@ def create_app(db_path: str | Path | None = None, enable_background_loop: bool =
         try:
             yield
         finally:
+            if enable_background_loop:
+                usb_bridge.stop()
             if task is not None:
                 task.cancel()
                 with suppress(asyncio.CancelledError):
@@ -77,16 +126,21 @@ def create_app(db_path: str | Path | None = None, enable_background_loop: bool =
 
     app = FastAPI(
         title="QueueSense Hub API",
-        version="1.0.0",
-        description="Edge-to-cloud multi-lane queue telemetry, wait-time prediction, and retail ROI API.",
+        version="1.1.0",
+        description="Edge-to-cloud multi-lane queue telemetry, USB desktop bridge, and retail ROI API.",
         lifespan=lifespan,
     )
     app.state.manager = manager
     app.state.store = store
     app.state.ws_hub = ws_hub
+    app.state.usb_bridge = usb_bridge
 
     if DASHBOARD_DIR.exists():
         app.mount("/static", StaticFiles(directory=str(DASHBOARD_DIR)), name="static")
+    if MEDIA_DIR.exists():
+        app.mount("/assets/media", StaticFiles(directory=str(MEDIA_DIR)), name="media_assets")
+    if HARDWARE_DIR.exists():
+        app.mount("/assets/hardware", StaticFiles(directory=str(HARDWARE_DIR)), name="hw_assets")
 
     @app.get("/", include_in_schema=False)
     async def serve_dashboard():
@@ -94,6 +148,13 @@ def create_app(db_path: str | Path | None = None, enable_background_loop: bool =
         if index_file.exists():
             return FileResponse(index_file)
         return JSONResponse({"service": "QueueSense Hub", "docs": "/docs"})
+
+    @app.get("/desktop", include_in_schema=False)
+    async def serve_desktop():
+        desktop_file = DASHBOARD_DIR / "desktop.html"
+        if desktop_file.exists():
+            return FileResponse(desktop_file)
+        return FileResponse(DASHBOARD_DIR / "index.html")
 
     @app.get("/kiosk", include_in_schema=False)
     async def serve_kiosk():
@@ -109,8 +170,11 @@ def create_app(db_path: str | Path | None = None, enable_background_loop: bool =
             "service": "queuesense-hub",
             "lanes_active": len(manager.lanes),
             "simulator_running": manager.simulator_running,
+            "usb_connected": usb_bridge.connected,
+            "usb_port": usb_bridge.port,
         }
 
+    # --- Multi-Lane Store Hub ---
     @app.get("/api/v1/lanes", response_model=StoreSnapshot)
     async def get_lanes() -> StoreSnapshot:
         return manager.build_snapshot()
@@ -168,13 +232,68 @@ def create_app(db_path: str | Path | None = None, enable_background_loop: bool =
     async def get_history(limit: int = 80) -> dict[str, object]:
         return {"items": store.fetch_recent_history(min(max(limit, 1), 500))}
 
+    # --- USB ESP32 Plug-and-Play Bridge ---
+    @app.get("/api/v1/usb/status", response_model=UsbStatusSnapshot)
+    async def usb_status() -> UsbStatusSnapshot:
+        return usb_bridge.get_status()
+
+    @app.post("/api/v1/usb/connect", response_model=UsbStatusSnapshot)
+    async def usb_connect(req: UsbConnectRequest) -> UsbStatusSnapshot:
+        status = usb_bridge.connect(req.port, req.baudrate)
+        await ws_hub.broadcast_json(manager.build_snapshot().model_dump_json())
+        return status
+
+    @app.post("/api/v1/usb/disconnect", response_model=UsbStatusSnapshot)
+    async def usb_disconnect() -> UsbStatusSnapshot:
+        return usb_bridge.disconnect()
+
+    @app.post("/api/v1/usb/command", response_model=UsbStatusSnapshot)
+    async def usb_command(req: UsbCommandRequest) -> UsbStatusSnapshot:
+        status = usb_bridge.send_command(req.command)
+        await ws_hub.broadcast_json(manager.build_snapshot().model_dump_json())
+        return status
+
+    @app.post("/api/v1/usb/autoconnect", response_model=UsbStatusSnapshot)
+    async def usb_autoconnect(req: UsbAutoConnectRequest) -> UsbStatusSnapshot:
+        usb_bridge.auto_connect = req.enabled
+        return usb_bridge.get_status()
+
+    # --- Project Assets & Firmware Access ---
+    @app.get("/api/v1/project/assets")
+    async def list_project_assets() -> dict[str, object]:
+        ino_path = FIRMWARE_DIR / "QueueSense" / "QueueSense.ino"
+        ino_code = ino_path.read_text(encoding="utf-8") if ino_path.exists() else ""
+        videos = sorted([p.name for p in (MEDIA_DIR / "videos").glob("*.mp4")]) if (MEDIA_DIR / "videos").exists() else []
+        photos = sorted([p.name for p in (MEDIA_DIR / "photos").glob("*.*")]) if (MEDIA_DIR / "photos").exists() else []
+        decks = sorted([p.name for p in (DOCS_DIR / "presentations").glob("*.*")]) if (DOCS_DIR / "presentations").exists() else []
+        return {
+            "videos": videos,
+            "photos": photos,
+            "presentations": decks,
+            "firmware_lines": len(ino_code.splitlines()),
+            "firmware_snippet": "\n".join(ino_code.splitlines()[:120]),
+            "resource_root": str(RESOURCE_ROOT),
+        }
+
+    @app.post("/api/v1/project/open")
+    async def open_project_asset(req: OpenAssetRequest) -> dict[str, str]:
+        target = (RESOURCE_ROOT / req.relative_path).resolve()
+        if not str(target).startswith(str(RESOURCE_ROOT.resolve())) or not target.exists():
+            raise HTTPException(status_code=404, detail="Requested project asset not found")
+        if sys.platform == "win32":
+            os.startfile(str(target))  # type: ignore[attr-defined]
+        elif sys.platform == "darwin":
+            subprocess.Popen(["open", str(target)])
+        else:
+            subprocess.Popen(["xdg-open", str(target)])
+        return {"opened": str(target)}
+
     @app.websocket("/ws/live")
     async def websocket_live(ws: WebSocket) -> None:
         await ws_hub.connect(ws)
         try:
             await ws.send_text(manager.build_snapshot().model_dump_json())
             while True:
-                # Keep connection alive; ignore client pings or echo refresh
                 await ws.receive_text()
         except WebSocketDisconnect:
             ws_hub.disconnect(ws)

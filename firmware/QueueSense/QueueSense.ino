@@ -497,6 +497,51 @@ String buildStatusJson() {
   return json;
 }
 
+void emitUsbTelemetry() {
+  Serial.print("QS_JSON:");
+  Serial.println(buildStatusJson());
+}
+
+void resetQueueState(const char* source) {
+  state.queueCount = 0;
+  state.avgBillingMin = DEFAULT_AVG_BILL_MIN;
+  state.totalServed = 0;
+  state.deskBusy = false;
+  state.lastEvent = String("Reset (") + source + ")";
+  updateQueueEstimatesAndLEDs();
+  renderOLED();
+  emitUsbTelemetry();
+}
+
+void pollUsbSerialCommands() {
+  if (!Serial.available()) return;
+  String cmd = Serial.readStringUntil('\n');
+  cmd.trim();
+  cmd.toUpperCase();
+  if (cmd == "ENTRY" || cmd == "+1") {
+    recordShopperEntry("USB App");
+    emitUsbTelemetry();
+  } else if (cmd == "EXIT" || cmd == "-1") {
+    recordShopperExit("USB App");
+    emitUsbTelemetry();
+  } else if (cmd == "RESET") {
+    resetQueueState("USB App");
+  } else if (cmd == "STATUS") {
+    emitUsbTelemetry();
+  } else if (cmd == "PING") {
+    Serial.printf("QS_PONG:{\"device\":\"QueueSense-ESP32\",\"firmware\":\"1.1.0\",\"lane_id\":\"%s\"}\n", LANE_ID);
+  } else if (cmd.startsWith("SET_AVG:")) {
+    float val = cmd.substring(8).toFloat();
+    if (val >= 0.3f && val <= 15.0f) {
+      state.avgBillingMin = val;
+      state.lastEvent = String("Calibrated Avg: ") + String(val, 2) + "m";
+      updateQueueEstimatesAndLEDs();
+      renderOLED();
+      emitUsbTelemetry();
+    }
+  }
+}
+
 void pushTelemetryToHub() {
   if (!HUB_SYNC_ENABLED || WiFi.status() != WL_CONNECTED) return;
   HTTPClient http;
@@ -515,20 +560,16 @@ void setupWebServer() {
   });
   server.on("/api/entry", HTTP_POST, []() {
     recordShopperEntry("Web UI");
+    emitUsbTelemetry();
     server.send(200, "application/json", buildStatusJson());
   });
   server.on("/api/exit", HTTP_POST, []() {
     recordShopperExit("Web UI");
+    emitUsbTelemetry();
     server.send(200, "application/json", buildStatusJson());
   });
   server.on("/api/reset", HTTP_POST, []() {
-    state.queueCount = 0;
-    state.avgBillingMin = DEFAULT_AVG_BILL_MIN;
-    state.totalServed = 0;
-    state.deskBusy = false;
-    state.lastEvent = "Manual Reset";
-    updateQueueEstimatesAndLEDs();
-    renderOLED();
+    resetQueueState("Web UI");
     server.send(200, "application/json", buildStatusJson());
   });
   server.begin();
@@ -576,6 +617,7 @@ void setup() {
 void loop() {
   unsigned long now = millis();
   server.handleClient();
+  pollUsbSerialCommands();
   pollIRGates(now);
 
   if (now - lastUsPollMs >= US_POLL_INTERVAL_MS) {
@@ -586,6 +628,7 @@ void loop() {
   if (now - lastOledDrawMs >= 1000UL) {
     lastOledDrawMs = now;
     renderOLED();
+    emitUsbTelemetry();
   }
 
   if (HUB_SYNC_ENABLED && (now - lastHubPushMs >= 2000UL)) {
