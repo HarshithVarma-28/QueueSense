@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from enum import Enum
-from typing import Optional
+from datetime import UTC, datetime
+from enum import StrEnum
 
 from pydantic import BaseModel, Field
 
 
-class StatusBand(str, Enum):
+class StatusBand(StrEnum):
     FAST = "FAST"
     MODERATE = "MODERATE"
     BUSY = "BUSY"
@@ -22,7 +21,7 @@ class LaneTelemetryIn(BaseModel):
     lane_label: str = Field(default="Counter", max_length=64)
     queue_count: int = Field(..., ge=0, le=500)
     avg_billing_min: float = Field(..., gt=0.0, le=60.0)
-    estimated_wait_min: Optional[float] = Field(default=None, ge=0.0)
+    estimated_wait_min: float | None = Field(default=None, ge=0.0)
     desk_busy: bool = False
     desk_distance_cm: float = Field(default=999.0, ge=0.0)
     total_served: int = Field(default=0, ge=0)
@@ -46,7 +45,7 @@ class LaneState(BaseModel):
     sla_breaches: int = 0
     source: str = "simulator"
     last_event: str = "Initialized"
-    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 class DeskUpdateIn(BaseModel):
@@ -54,7 +53,7 @@ class DeskUpdateIn(BaseModel):
 
     busy: bool
     distance_cm: float = Field(default=45.0, ge=2.0, le=400.0)
-    service_seconds: Optional[float] = Field(default=None, ge=0.0, le=1800.0)
+    service_seconds: float | None = Field(default=None, ge=0.0, le=1800.0)
 
 
 class LoadAlert(BaseModel):
@@ -63,15 +62,15 @@ class LoadAlert(BaseModel):
     severity: str
     title: str
     message: str
-    lane_id: Optional[str] = None
+    lane_id: str | None = None
 
 
 class StoreSnapshot(BaseModel):
     """Complete multi-lane snapshot sent over REST and WebSocket."""
 
     lanes: list[LaneState]
-    fastest_lane_id: Optional[str] = None
-    fastest_lane_label: Optional[str] = None
+    fastest_lane_id: str | None = None
+    fastest_lane_label: str | None = None
     fastest_wait_min: float = 0.0
     total_waiting: int = 0
     total_served: int = 0
@@ -79,7 +78,7 @@ class StoreSnapshot(BaseModel):
     sla_compliance_pct: float = 100.0
     simulator_running: bool = True
     alerts: list[LoadAlert] = Field(default_factory=list)
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 class RoiRequest(BaseModel):

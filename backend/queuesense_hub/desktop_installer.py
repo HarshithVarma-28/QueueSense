@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 APP_NAME = "QueueSense Studio"
-APP_VERSION = "1.4.0"
+APP_VERSION = "1.4.1"
 EXE_NAME = "QueueSense.exe"
 
 

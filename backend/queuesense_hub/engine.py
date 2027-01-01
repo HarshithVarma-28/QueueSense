@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field
-from typing import Iterable
 
 from .models import LaneState, LoadAlert, RoiAnalysis, RoiRequest, StatusBand
 
@@ -114,7 +114,12 @@ def recommend_fastest_lane(lanes: Iterable[LaneState]) -> LaneState | None:
         return None
     return min(
         lane_list,
-        key=lambda l: (l.estimated_wait_min, l.avg_billing_min, 1 if l.desk_busy else 0, l.lane_id),
+        key=lambda lane: (
+            lane.estimated_wait_min,
+            lane.avg_billing_min,
+            1 if lane.desk_busy else 0,
+            lane.lane_id,
+        ),
     )
 
 
@@ -124,11 +129,11 @@ def generate_operational_alerts(lanes: list[LaneState]) -> list[LoadAlert]:
         return []
 
     alerts: list[LoadAlert] = []
-    waits = [l.estimated_wait_min for l in lanes]
+    waits = [lane.estimated_wait_min for lane in lanes]
     min_wait = min(waits)
     max_wait = max(waits)
 
-    busiest = max(lanes, key=lambda l: l.estimated_wait_min)
+    busiest = max(lanes, key=lambda lane: lane.estimated_wait_min)
     fastest = recommend_fastest_lane(lanes)
 
     if busiest.status_band == StatusBand.BUSY:

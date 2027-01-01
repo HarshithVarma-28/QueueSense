@@ -5,16 +5,14 @@ from __future__ import annotations
 import argparse
 import os
 import socket
-import sys
 import threading
 import time
 import urllib.request
 import webbrowser
-from pathlib import Path
 
 import uvicorn
 
-from .app import RESOURCE_ROOT, create_app
+from .app import create_app
 
 
 def _find_port(preferred: int = 8000) -> int:

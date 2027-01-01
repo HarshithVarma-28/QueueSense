@@ -390,95 +390,59 @@ void pollUltrasonicTimer(unsigned long now) {
 // ============================================================================
 // 7. EMBEDDED WEB DASHBOARD & REST API
 // ============================================================================
-static const char DASHBOARD_HTML[] PROGMEM = R"rawliteral(
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>QueueSense Live Wait Time Board</title>
-<style>
-  :root{--bg:#0b1120;--card:#131c31;--border:#24324d;--text:#f8fafc;--muted:#94a3b8;--cyan:#2dd4bf;--blue:#0ea5e9;--green:#22c55e;--amber:#f97316;--red:#ef4444}
-  *{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-  body{margin:0;background:radial-gradient(circle at top,#142038,var(--bg));color:var(--text);min-height:100vh;display:flex;justify-content:center;padding:24px 16px}
-  .wrap{width:100%;max-width:560px;display:flex;flex-direction:column;gap:14px}
-  .hero{background:linear-gradient(120deg,#dc2626 0%,#0d9488 55%,#14b8a6 100%);border-radius:14px;padding:18px 20px;box-shadow:0 10px 25px rgba(0,0,0,.35)}
-  .hero-kicker{font-size:11px;font-weight:700;letter-spacing:.08em;opacity:.92}
-  .hero h1{margin:4px 0 4px;font-size:28px;font-weight:800}
-  .hero p{margin:0;font-size:12px;opacity:.92}
-  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px 20px}
-  .wait-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
-  .lbl{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
-  .wait-val{font-size:40px;font-weight:800;margin-top:4px}
-  .badge{padding:7px 14px;border-radius:999px;font-size:12px;font-weight:800;letter-spacing:.05em;color:#fff}
-  .FAST{background:var(--green)} .MODERATE{background:var(--amber)} .BUSY{background:var(--red)}
-  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .stat{background:#0f172a;border:1px solid var(--border);border-radius:10px;padding:12px 14px}
-  .stat-val{font-size:22px;font-weight:800;margin-top:4px;color:var(--cyan)}
-  .controls{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:10px}
-  button{border:none;border-radius:10px;padding:11px 10px;font-weight:700;font-size:13px;color:#fff;cursor:pointer;transition:opacity .15s}
-  button:hover{opacity:.9}
-  .btn-in{background:var(--blue)} .btn-out{background:var(--green)} .btn-rst{background:#64748b}
-  .foot{text-align:center;font-size:11px;color:var(--muted)}
-</style>
-</head>
-<body>
-<div class="wrap">
-  <div class="hero">
-    <div class="hero-kicker">KLH DEEMED TO BE UNIVERSITY • BATCH 08 • SEC 14</div>
-    <h1>QueueSense</h1>
-    <p>Know Your Wait Before You Stand • Live Counter Monitor</p>
-  </div>
-  <div class="card">
-    <div class="wait-row">
-      <div>
-        <div class="lbl">Estimated Wait Time</div>
-        <div class="wait-val" id="wait">0 mins</div>
-      </div>
-      <div class="badge FAST" id="badge">FAST</div>
-    </div>
-    <div class="grid">
-      <div class="stat"><div class="lbl">Shoppers in Line</div><div class="stat-val" id="count" style="color:#fff">0</div></div>
-      <div class="stat"><div class="lbl">Avg Billing Speed</div><div class="stat-val" id="avg">2.0 min</div></div>
-      <div class="stat"><div class="lbl">Billing Desk</div><div class="stat-val" id="desk">FREE</div></div>
-      <div class="stat"><div class="lbl">Total Served</div><div class="stat-val" id="served">0</div></div>
-    </div>
-  </div>
-  <div class="card">
-    <div class="lbl">Review Demo / Calibration Controls</div>
-    <div class="controls">
-      <button class="btn-in" onclick="act('/api/entry')">+1 Shopper Entry</button>
-      <button class="btn-out" onclick="act('/api/exit')">-1 Shopper Exit</button>
-      <button class="btn-rst" onclick="act('/api/reset')">Reset</button>
-    </div>
-  </div>
-  <div class="foot">Formula: Wait = Queue Count × Avg Billing Time • Auto-updates every 1s</div>
-</div>
-<script>
-async function refresh(){
-  try{
-    const r = await fetch('/api/status');
-    const d = await r.json();
-    document.getElementById('wait').textContent = Math.round(d.estimated_wait_min) + ' mins';
-    document.getElementById('count').textContent = d.queue_count;
-    document.getElementById('avg').textContent = d.avg_billing_min.toFixed(1) + ' min';
-    document.getElementById('desk').textContent = d.desk_busy ? 'BUSY' : 'FREE';
-    document.getElementById('served').textContent = d.total_served;
-    const b = document.getElementById('badge');
-    b.textContent = d.status_band;
-    b.className = 'badge ' + d.status_band;
-  }catch(e){}
-}
-async function act(url){
-  await fetch(url,{method:'POST'});
-  refresh();
-}
-refresh();
-setInterval(refresh, 1000);
-</script>
-</body>
-</html>
-)rawliteral";
+static const char DASHBOARD_HTML[] PROGMEM =
+  "<!DOCTYPE html><html lang='en'><head><meta charset='UTF-8'>"
+  "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+  "<title>QueueSense Live Wait Time Board</title><style>"
+  ":root{--bg:#0b1120;--card:#131c31;--border:#24324d;--text:#f8fafc;--muted:#94a3b8;--cyan:#2dd4bf;--blue:#0ea5e9;--green:#22c55e;--amber:#f97316;--red:#ef4444}"
+  "*{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}"
+  "body{margin:0;background:radial-gradient(circle at top,#142038,var(--bg));color:var(--text);min-height:100vh;display:flex;justify-content:center;padding:24px 16px}"
+  ".wrap{width:100%;max-width:560px;display:flex;flex-direction:column;gap:14px}"
+  ".hero{background:linear-gradient(120deg,#dc2626 0%,#0d9488 55%,#14b8a6 100%);border-radius:14px;padding:18px 20px;box-shadow:0 10px 25px rgba(0,0,0,.35)}"
+  ".hero-kicker{font-size:11px;font-weight:700;letter-spacing:.08em;opacity:.92}"
+  ".hero h1{margin:4px 0 4px;font-size:28px;font-weight:800}.hero p{margin:0;font-size:12px;opacity:.92}"
+  ".card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px 20px}"
+  ".wait-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}"
+  ".lbl{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}"
+  ".wait-val{font-size:40px;font-weight:800;margin-top:4px}"
+  ".badge{padding:7px 14px;border-radius:999px;font-size:12px;font-weight:800;letter-spacing:.05em;color:#fff}"
+  ".FAST{background:var(--green)}.MODERATE{background:var(--amber)}.BUSY{background:var(--red)}"
+  ".grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}"
+  ".stat{background:#0f172a;border:1px solid var(--border);border-radius:10px;padding:12px 14px}"
+  ".stat-val{font-size:22px;font-weight:800;margin-top:4px;color:var(--cyan)}"
+  ".controls{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:10px}"
+  "button{border:none;border-radius:10px;padding:11px 10px;font-weight:700;font-size:13px;color:#fff;cursor:pointer;transition:opacity .15s}"
+  "button:hover{opacity:.9}.btn-in{background:var(--blue)}.btn-out{background:var(--green)}.btn-rst{background:#64748b}"
+  ".foot{text-align:center;font-size:11px;color:var(--muted)}"
+  "</style></head><body><div class='wrap'>"
+  "<div class='hero'><div class='hero-kicker'>KLH DEEMED TO BE UNIVERSITY &bull; BATCH 08 &bull; SEC 14</div>"
+  "<h1>QueueSense</h1><p>Know Your Wait Before You Stand &bull; Live Counter Monitor</p></div>"
+  "<div class='card'><div class='wait-row'><div><div class='lbl'>Estimated Wait Time</div>"
+  "<div class='wait-val' id='wait'>0 mins</div></div><div class='badge FAST' id='badge'>FAST</div></div>"
+  "<div class='grid'>"
+  "<div class='stat'><div class='lbl'>Shoppers in Line</div><div class='stat-val' id='count' style='color:#fff'>0</div></div>"
+  "<div class='stat'><div class='lbl'>Avg Billing Speed</div><div class='stat-val' id='avg'>2.0 min</div></div>"
+  "<div class='stat'><div class='lbl'>Billing Desk</div><div class='stat-val' id='desk'>FREE</div></div>"
+  "<div class='stat'><div class='lbl'>Total Served</div><div class='stat-val' id='served'>0</div></div>"
+  "</div></div><div class='card'><div class='lbl'>Review Demo / Calibration Controls</div>"
+  "<div class='controls'>"
+  "<button class='btn-in' onclick=\"act('/api/entry')\">+1 Shopper Entry</button>"
+  "<button class='btn-out' onclick=\"act('/api/exit')\">-1 Shopper Exit</button>"
+  "<button class='btn-rst' onclick=\"act('/api/reset')\">Reset</button>"
+  "</div></div>"
+  "<div class='foot'>Formula: Wait = Queue Count &times; Avg Billing Time &bull; Auto-updates every 1s</div></div>"
+  "<script>"
+  "function refresh(){fetch('/api/status').then(function(r){return r.json();}).then(function(d){"
+  "document.getElementById('wait').textContent=Math.round(d.estimated_wait_min)+' mins';"
+  "document.getElementById('count').textContent=d.queue_count;"
+  "document.getElementById('avg').textContent=d.avg_billing_min.toFixed(1)+' min';"
+  "document.getElementById('desk').textContent=d.desk_busy?'BUSY':'FREE';"
+  "document.getElementById('served').textContent=d.total_served;"
+  "var b=document.getElementById('badge');b.textContent=d.status_band;b.className='badge '+d.status_band;"
+  "}).catch(function(){});}"
+  "function act(u){fetch(u,{method:'POST'}).then(refresh);}"
+  "refresh();setInterval(refresh,1000);"
+  "</script></body></html>";
 
 String buildStatusJson() {
   String json = "{";

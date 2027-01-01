@@ -53,7 +53,7 @@ class TestQueueSenseHubAPI(unittest.TestCase):
         resp = self.client.post("/api/v1/telemetry", json=payload)
         self.assertEqual(resp.status_code, 200)
         data = resp.json()
-        lane99 = next(l for l in data["lanes"] if l["lane_id"] == "LANE-99")
+        lane99 = next(lane for lane in data["lanes"] if lane["lane_id"] == "LANE-99")
         self.assertEqual(lane99["estimated_wait_min"], 8.0)
         self.assertEqual(lane99["status_band"], "MODERATE")
         self.assertEqual(lane99["source"], "esp32-hardware")
@@ -66,7 +66,7 @@ class TestQueueSenseHubAPI(unittest.TestCase):
         self.client.post("/api/v1/lanes/LANE-01/reset")
         r_in = self.client.post("/api/v1/lanes/LANE-01/entry")
         self.assertEqual(r_in.status_code, 200)
-        lane1 = next(l for l in r_in.json()["lanes"] if l["lane_id"] == "LANE-01")
+        lane1 = next(lane for lane in r_in.json()["lanes"] if lane["lane_id"] == "LANE-01")
         self.assertEqual(lane1["queue_count"], 1)
 
         r_desk = self.client.post(
@@ -74,7 +74,7 @@ class TestQueueSenseHubAPI(unittest.TestCase):
             json={"busy": False, "distance_cm": 160.0, "service_seconds": 60.0},
         )
         self.assertEqual(r_desk.status_code, 200)
-        lane1_after = next(l for l in r_desk.json()["lanes"] if l["lane_id"] == "LANE-01")
+        lane1_after = next(lane for lane in r_desk.json()["lanes"] if lane["lane_id"] == "LANE-01")
         self.assertEqual(lane1_after["avg_billing_min"], 1.7)
 
         r_toggle = self.client.post("/api/v1/simulator/toggle")

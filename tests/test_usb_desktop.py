@@ -71,7 +71,7 @@ class TestQueueSenseUsbAndDesktop(unittest.TestCase):
 
         # Verify USB telemetry synced into Multi-Lane Hub
         lanes = self.client.get("/api/v1/lanes").json()["lanes"]
-        lane1 = next(l for l in lanes if l["lane_id"] == "LANE-01")
+        lane1 = next(lane for lane in lanes if lane["lane_id"] == "LANE-01")
         self.assertEqual(lane1["source"], "esp32-hardware")
         self.assertEqual(lane1["queue_count"], 1)
 

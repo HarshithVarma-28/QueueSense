@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import random
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from .engine import (
     classify_wait_band,
@@ -12,7 +12,7 @@ from .engine import (
     recommend_fastest_lane,
     update_ewma_billing_speed,
 )
-from .models import DeskUpdateIn, LaneState, LaneTelemetryIn, StatusBand, StoreSnapshot
+from .models import DeskUpdateIn, LaneState, LaneTelemetryIn, StoreSnapshot
 
 
 class MultiLaneManager:
@@ -58,7 +58,7 @@ class MultiLaneManager:
     def _refresh_derived(self, lane: LaneState) -> None:
         lane.estimated_wait_min = compute_wait_minutes(lane.queue_count, lane.avg_billing_min)
         lane.status_band = classify_wait_band(lane.estimated_wait_min)
-        lane.updated_at = datetime.now(timezone.utc)
+        lane.updated_at = datetime.now(UTC)
         self._total_samples += 1
         if lane.estimated_wait_min <= 10.0:
             self._sla_ok_samples += 1
@@ -172,7 +172,7 @@ class MultiLaneManager:
                     self._refresh_derived(lane)
 
         # 2. Stochastic shopper arrival (mostly chooses shortest lane thanks to QueueSense!)
-        sim_lanes = [l for l in self.lanes.values() if l.source != "esp32-hardware"]
+        sim_lanes = [lane for lane in self.lanes.values() if lane.source != "esp32-hardware"]
         if sim_lanes and self._rng.random() < 0.28:
             fastest = recommend_fastest_lane(sim_lanes)
             if fastest and self._rng.random() < 0.72:
@@ -194,12 +194,12 @@ class MultiLaneManager:
         return self.lanes[lane_id]
 
     def build_snapshot(self) -> StoreSnapshot:
-        lane_list = sorted(self.lanes.values(), key=lambda l: l.lane_id)
+        lane_list = sorted(self.lanes.values(), key=lambda lane: lane.lane_id)
         fastest = recommend_fastest_lane(lane_list)
-        total_waiting = sum(l.queue_count for l in lane_list)
-        total_served = sum(l.total_served for l in lane_list)
+        total_waiting = sum(lane.queue_count for lane in lane_list)
+        total_served = sum(lane.total_served for lane in lane_list)
         avg_wait = (
-            round(sum(l.estimated_wait_min for l in lane_list) / len(lane_list), 2)
+            round(sum(lane.estimated_wait_min for lane in lane_list) / len(lane_list), 2)
             if lane_list
             else 0.0
         )
