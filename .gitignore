@@ -26,10 +26,11 @@ logs/
 .vscode/.browse.c_cpp.db*
 firmware/**/.pio/
 
-# Build & release binaries (published via GitHub Releases workflow)
+# Build & release binaries (published via GitHub Releases & GitHub Packages)
 build_tmp/
 releases/*.exe
 releases/*.zip
+packages/dist/
 
 # OS & Editors
 .DS_Store

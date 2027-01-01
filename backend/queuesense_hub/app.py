@@ -23,11 +23,17 @@ from .usb_bridge import UsbSerialBridge, UsbStatusSnapshot
 
 
 def resolve_resource_root() -> Path:
-    """Resolve asset root both in source checkout and PyInstaller frozen bundles."""
+    """Resolve asset root in PyInstaller bundles, git checkouts, or pip wheel installs."""
     meipass = getattr(sys, "_MEIPASS", None)
     if meipass:
         return Path(meipass)
-    return Path(__file__).resolve().parents[2]
+    repo_candidate = Path(__file__).resolve().parents[2]
+    if (repo_candidate / "dashboard").exists():
+        return repo_candidate
+    share_candidate = Path(sys.prefix) / "share" / "queuesense"
+    if (share_candidate / "dashboard").exists():
+        return share_candidate
+    return repo_candidate
 
 
 RESOURCE_ROOT = resolve_resource_root()

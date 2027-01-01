@@ -1,0 +1,6 @@
+include README.md LICENSE CHANGELOG.md requirements.txt
+recursive-include dashboard *.html
+recursive-include hardware *.md *.svg
+recursive-include firmware *.ino *.ini
+recursive-include simulation *.json *.toml
+recursive-include docs *.md

@@ -88,8 +88,28 @@ jobs:
           name: macos-release
           path: releases/QueueSense-macOS.zip
 
+  build-python-and-firmware:
+    name: Build Python Wheel & Firmware Package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Build Wheel, Sdist & Firmware ZIP
+        run: |
+          python -m pip install --upgrade pip
+          pip install build twine
+          python -m build
+          twine check dist/*
+          zip -r dist/QueueSense-Firmware.zip firmware hardware simulation README.md LICENSE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: python-firmware-packages
+          path: dist/*
+
   publish-release:
-    needs: [build-windows, build-macos]
+    needs: [build-windows, build-macos, build-python-and-firmware]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
@@ -104,4 +124,5 @@ jobs:
             artifacts/windows-release/QueueSense.exe
             artifacts/windows-release/QueueSense-Windows-Portable-x64.zip
             artifacts/macos-release/QueueSense-macOS.zip
+            artifacts/python-firmware-packages/*
           generate_release_notes: true

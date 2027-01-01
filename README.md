@@ -129,28 +129,29 @@ flowchart LR
 2. Plug your QueueSense ESP32 into any USB port and open **QueueSense Studio**.
 3. **Zero External Tools Needed:** Auto-connects over USB (`115200` baud), displays the live OLED Digital Twin + HC-SR04 Ultrasonic Radar, and embeds the Multi-Lane Store Hub, Entrance Kiosk, ROI Studio, Hardware Pinout Schematic, Both Execution Videos, Built-In Guides, and 1-Click `QueueSense.ino` Firmware Download.
 
-### Option B — Launch the Multi-Lane Store Hub & Live Simulator (30 Seconds)
+### Option B — Install Python Package (`pip`) or Docker Container (GitHub Packages)
 
 ```bash
-# 1. Clone and install dependencies
-pip install -r requirements-dev.txt
+# Install directly from GitHub as a Python package + CLI tools
+pip install "git+https://github.com/HarshithVarma-28/QueueSense.git"
+queuesense-hub       # Starts Multi-Lane Hub on :8000
+queuesense-desktop   # Launches Desktop Studio window
 
-# 2. Run the automated test suite
-python -m unittest discover -s tests -v
-
-# 3. Start the live Command Center, Simulator & WebSocket Hub
-python run_hub.py
+# Or pull the multi-arch container from GitHub Packages (amd64 / arm64 / Raspberry Pi)
+docker pull ghcr.io/harshithvarma-28/queuesense-hub:latest
+docker run -p 8000:8000 ghcr.io/harshithvarma-28/queuesense-hub:latest
 ```
 
-Open in your browser:
-- **Manager Command Center + ROI Calculator:** `http://127.0.0.1:8000/`
-- **Customer Entrance Signage Kiosk:** `http://127.0.0.1:8000/kiosk`
-- **Interactive Swagger API Docs:** `http://127.0.0.1:8000/docs`
-
-### Option B — Run via Docker Compose
+### Option C — Run From Source or Docker Compose
 
 ```bash
-docker compose up --build
+# 1. Install dev dependencies & run tests
+pip install -r requirements-dev.txt
+python -m unittest discover -s tests -v
+
+# 2. Start the live Command Center, Simulator & WebSocket Hub
+python run_hub.py
+# Or: docker compose up --build
 ```
 
 ### Option C — Flash Real ESP32 Hardware
