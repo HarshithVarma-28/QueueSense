@@ -133,7 +133,7 @@ pip install -r requirements-dev.txt
 python -m unittest discover -s tests -v
 
 # 3. Start the live Command Center, Simulator & WebSocket Hub
-uvicorn queuesense_hub.app:app --app-dir backend --reload --port 8000
+python run_hub.py
 ```
 
 Open in your browser:
