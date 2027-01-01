@@ -14,6 +14,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from .desktop_installer import get_install_status, install_to_pc, uninstall_from_pc
 from .engine import calculate_business_roi
 from .models import DeskUpdateIn, LaneTelemetryIn, RoiAnalysis, RoiRequest, StoreSnapshot
 from .simulator import MultiLaneManager
@@ -146,6 +147,8 @@ def create_app(db_path: str | Path | None = None, enable_background_loop: bool =
         app.mount("/assets/media", StaticFiles(directory=str(MEDIA_DIR)), name="media_assets")
     if HARDWARE_DIR.exists():
         app.mount("/assets/hardware", StaticFiles(directory=str(HARDWARE_DIR)), name="hw_assets")
+    if DOCS_DIR.exists():
+        app.mount("/assets/docs", StaticFiles(directory=str(DOCS_DIR)), name="doc_assets")
 
     @app.get("/", include_in_schema=False)
     async def serve_dashboard():
@@ -263,7 +266,43 @@ def create_app(db_path: str | Path | None = None, enable_background_loop: bool =
         usb_bridge.auto_connect = req.enabled
         return usb_bridge.get_status()
 
-    # --- Project Assets & Firmware Access ---
+    # --- Project Assets, Firmware & PC Installation ---
+    @app.get("/api/v1/app/install-status")
+    async def app_install_status() -> dict[str, object]:
+        return get_install_status(RESOURCE_ROOT)
+
+    @app.post("/api/v1/app/install")
+    async def app_install() -> dict[str, object]:
+        try:
+            return install_to_pc(RESOURCE_ROOT)
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    @app.post("/api/v1/app/uninstall")
+    async def app_uninstall() -> dict[str, object]:
+        return uninstall_from_pc(RESOURCE_ROOT)
+
+    @app.get("/api/v1/project/firmware/download")
+    async def download_firmware():
+        ino_path = FIRMWARE_DIR / "QueueSense" / "QueueSense.ino"
+        if not ino_path.exists():
+            raise HTTPException(status_code=404, detail="Firmware file not found")
+        return FileResponse(ino_path, filename="QueueSense.ino", media_type="text/plain")
+
+    @app.get("/api/v1/project/docs")
+    async def get_project_docs() -> dict[str, str]:
+        doc_files = {
+            "wiring": HARDWARE_DIR / "WIRING_AND_BOM.md",
+            "assembly": DOCS_DIR / "ASSEMBLY_GUIDE.md",
+            "architecture": DOCS_DIR / "ARCHITECTURE.md",
+            "business": DOCS_DIR / "BUSINESS_CASE_AND_ROI.md",
+            "api": DOCS_DIR / "API_SPEC.md",
+        }
+        return {
+            key: path.read_text(encoding="utf-8") if path.exists() else ""
+            for key, path in doc_files.items()
+        }
+
     @app.get("/api/v1/project/assets")
     async def list_project_assets() -> dict[str, object]:
         ino_path = FIRMWARE_DIR / "QueueSense" / "QueueSense.ino"
@@ -276,6 +315,7 @@ def create_app(db_path: str | Path | None = None, enable_background_loop: bool =
             "photos": photos,
             "presentations": decks,
             "firmware_lines": len(ino_code.splitlines()),
+            "firmware_code": ino_code,
             "firmware_snippet": "\n".join(ino_code.splitlines()[:120]),
             "resource_root": str(RESOURCE_ROOT),
         }

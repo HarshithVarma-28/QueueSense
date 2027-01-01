@@ -45,7 +45,8 @@ BACKEND_DIR = ROOT_DIR / "backend"
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from queuesense_hub.app import create_app  # noqa: E402
+from queuesense_hub.app import RESOURCE_ROOT, create_app  # noqa: E402
+from queuesense_hub.desktop_installer import install_to_pc, uninstall_from_pc  # noqa: E402
 
 
 def find_available_port(preferred: int = 8000) -> int:
@@ -80,7 +81,24 @@ def main() -> int:
         action="store_true",
         help="Start server, verify /desktop & USB API, and exit cleanly (for CI/tests).",
     )
+    parser.add_argument(
+        "--install",
+        action="store_true",
+        help="Install QueueSense Studio into user Applications with Desktop & Start Menu shortcuts.",
+    )
+    parser.add_argument(
+        "--uninstall",
+        action="store_true",
+        help="Remove QueueSense Studio shortcuts and Windows installation entry.",
+    )
     args = parser.parse_args()
+
+    if args.install:
+        install_to_pc(RESOURCE_ROOT)
+        return 0
+    if args.uninstall:
+        uninstall_from_pc(RESOURCE_ROOT)
+        return 0
 
     port = find_available_port(int(os.getenv("QUEUESENSE_PORT", "8000")))
     app = create_app(enable_background_loop=True)

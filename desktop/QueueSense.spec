@@ -9,7 +9,9 @@ datas = [
     (str(ROOT / "hardware"), "hardware"),
     (str(ROOT / "firmware"), "firmware"),
     (str(ROOT / "media"), "media"),
-    (str(ROOT / "docs" / "presentations"), "docs/presentations"),
+    (str(ROOT / "docs"), "docs"),
+    (str(ROOT / "simulation"), "simulation"),
+    (str(ROOT / "desktop" / "queuesense.ico"), "desktop"),
 ]
 
 # Include execution videos only when bundled explicitly (keeps core app fast & under 100MB,

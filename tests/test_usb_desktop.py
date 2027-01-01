@@ -38,6 +38,18 @@ class TestQueueSenseUsbAndDesktop(unittest.TestCase):
         self.assertIn("QueueSense_Real_Kit_Assembly_Guide.mp4", data["videos"])
         self.assertIn("breadboard_assembly.jpg", data["photos"])
 
+        fw_dl = self.client.get("/api/v1/project/firmware/download")
+        self.assertEqual(fw_dl.status_code, 200)
+        self.assertIn("QS_JSON:", fw_dl.text)
+
+        docs = self.client.get("/api/v1/project/docs")
+        self.assertEqual(docs.status_code, 200)
+        self.assertIn("HC-SR04", docs.json()["wiring"])
+
+        inst = self.client.get("/api/v1/app/install-status")
+        self.assertEqual(inst.status_code, 200)
+        self.assertIn("is_installed", inst.json())
+
     def test_virtual_usb_connect_commands_and_hub_sync(self) -> None:
         st = self.client.get("/api/v1/usb/status")
         self.assertEqual(st.status_code, 200)

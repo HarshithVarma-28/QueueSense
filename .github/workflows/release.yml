@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   build-windows:
-    name: Build Windows x64 (QueueSense.exe)
+    name: Build Windows Setup + Portable (x64)
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -23,24 +23,43 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt pyinstaller pillow
           python -m unittest discover -s tests -v
-      - name: Build QueueSense.exe
+      - name: Build Portable QueueSense.exe
         run: |
           pyinstaller --noconfirm --clean --distpath releases --workpath build_tmp desktop/QueueSense.spec
-          Compress-Archive -Path releases/QueueSense.exe,README.md,LICENSE -DestinationPath releases/QueueSense-Windows-x64.zip -Force
-      - name: Verify QueueSense.exe
+      - name: Verify Portable QueueSense.exe
         shell: pwsh
         run: |
           $p = Start-Process -FilePath "releases/QueueSense.exe" -ArgumentList "--headless-smoke" -Wait -PassThru
           if ($p.ExitCode -ne 0) { exit $p.ExitCode }
+      - name: Build Fast-Start Dir Bundle + Windows Installer (QueueSense-Setup-x64.exe)
+        shell: pwsh
+        run: |
+          pyinstaller --noconfirm --clean --onedir --windowed --name QueueSense --icon desktop/queuesense.ico `
+            --paths backend --distpath releases/onedir_dist --workpath build_tmp_dir `
+            --add-data "dashboard;dashboard" --add-data "hardware;hardware" --add-data "firmware;firmware" `
+            --add-data "media;media" --add-data "docs;docs" --add-data "simulation;simulation" `
+            --add-data "desktop/queuesense.ico;desktop" `
+            --hidden-import uvicorn.logging --hidden-import uvicorn.loops --hidden-import uvicorn.loops.auto `
+            --hidden-import uvicorn.protocols --hidden-import uvicorn.protocols.http --hidden-import uvicorn.protocols.http.auto `
+            --hidden-import uvicorn.protocols.websockets --hidden-import uvicorn.protocols.websockets.auto `
+            --hidden-import uvicorn.lifespan --hidden-import uvicorn.lifespan.on `
+            --hidden-import serial.tools.list_ports --hidden-import serial.tools.list_ports_windows --hidden-import webview `
+            desktop/QueueSenseDesktop.py
+          Move-Item -Force releases/onedir_dist/QueueSense releases/QueueSense_dir
+          Copy-Item -Force desktop/queuesense.ico releases/QueueSense_dir/queuesense.ico
+          choco install innosetup -y --no-progress
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" releases/QueueSenseInstaller.iss
+          Compress-Archive -Path releases/QueueSense.exe,README.md,LICENSE -DestinationPath releases/QueueSense-Windows-Portable-x64.zip -Force
       - uses: actions/upload-artifact@v4
         with:
           name: windows-release
           path: |
+            releases/QueueSense-Setup-x64.exe
             releases/QueueSense.exe
-            releases/QueueSense-Windows-x64.zip
+            releases/QueueSense-Windows-Portable-x64.zip
 
   build-macos:
-    name: Build macOS Universal/Apple Silicon (QueueSense-macOS.zip)
+    name: Build macOS Desktop App (.app)
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -52,11 +71,18 @@ jobs:
           python3 -m pip install --upgrade pip
           pip3 install -r requirements.txt pyinstaller pillow
           python3 -m unittest discover -s tests -v
-      - name: Build macOS bundle
+      - name: Build QueueSense Studio.app
         run: |
-          pyinstaller --noconfirm --clean --distpath releases --workpath build_tmp desktop/QueueSense.spec
-          ./releases/QueueSense --headless-smoke
-          zip -r releases/QueueSense-macOS.zip releases/QueueSense README.md LICENSE
+          pyinstaller --noconfirm --clean --windowed --name "QueueSense Studio" --distpath releases --workpath build_tmp \
+            --paths backend --add-data "dashboard:dashboard" --add-data "hardware:hardware" \
+            --add-data "firmware:firmware" --add-data "media:media" --add-data "docs:docs" \
+            --add-data "simulation:simulation" \
+            --hidden-import uvicorn.loops.auto --hidden-import uvicorn.protocols.http.auto \
+            --hidden-import uvicorn.protocols.websockets.auto --hidden-import uvicorn.lifespan.on \
+            --hidden-import serial.tools.list_ports --hidden-import webview \
+            desktop/QueueSenseDesktop.py
+          "./releases/QueueSense Studio.app/Contents/MacOS/QueueSense Studio" --headless-smoke
+          ditto -c -k --sequesterRsrc --keepParent "releases/QueueSense Studio.app" releases/QueueSense-macOS.zip
       - uses: actions/upload-artifact@v4
         with:
           name: macos-release
@@ -74,7 +100,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
+            artifacts/windows-release/QueueSense-Setup-x64.exe
             artifacts/windows-release/QueueSense.exe
-            artifacts/windows-release/QueueSense-Windows-x64.zip
+            artifacts/windows-release/QueueSense-Windows-Portable-x64.zip
             artifacts/macos-release/QueueSense-macOS.zip
           generate_release_notes: true

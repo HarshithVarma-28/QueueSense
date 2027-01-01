@@ -553,6 +553,7 @@
       </div>
 
       <div class="toolbar-right">
+        <button class="icon-btn" id="install-pc-btn" onclick="handleInstallClick()" title="Install QueueSense Studio to Start Menu & Desktop">⬇ Install to PC</button>
         <button class="icon-btn" onclick="openCmdPalette()"><span>⌘</span> Quick Actions <span class="kbd" id="kbd-top">Ctrl+K</span></button>
         <button class="icon-btn" onclick="toggleUsbPopover(event)" id="toolbar-usb-btn">
           <span class="dot" id="top-dot" style="margin-right:2px"></span>
@@ -755,9 +756,12 @@
         <div class="page-head">
           <div>
             <h2>Blueprint, Videos &amp; Firmware Vault</h2>
-            <p>Everything in the QueueSense ecosystem—pinouts, hardware photos, execution videos, slides, and ESP32 code.</p>
+            <p>Everything built into QueueSense—pinouts, hardware photos, both execution videos, full docs, and ready-to-flash ESP32 code.</p>
           </div>
-          <button class="btn btn-aura" onclick="openAsset('docs/presentations/B08.pptx')">Open Presentation Deck</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <a class="btn btn-mint" href="/api/v1/project/firmware/download" download="QueueSense.ino" style="text-decoration:none">⬇ Download QueueSense.ino</a>
+            <button class="btn btn-aura" onclick="openAsset('docs/presentations/B08.pptx')">Open Presentation Deck</button>
+          </div>
         </div>
 
         <div class="grid-2">
@@ -766,9 +770,15 @@
             <img class="asset-img" src="/assets/hardware/pinout.svg" alt="Pinout Schematic" />
           </div>
           <div class="glass-card">
-            <div class="lbl" style="margin-bottom:10px">Real-Kit Assembly &amp; Execution Video</div>
-            <video controls preload="metadata" poster="/assets/media/photos/assembly_guide_preview.jpg">
-              <source src="/assets/media/videos/QueueSense_Real_Kit_Assembly_Guide.mp4" type="video/mp4" />
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px">
+              <span class="lbl">Execution &amp; Assembly Videos</span>
+              <select id="video-select" onchange="switchVideo(this.value)" style="font-size:11px;padding:5px 8px">
+                <option value="QueueSense_Real_Kit_Assembly_Guide.mp4">Real-Kit Assembly Guide (10m 52s)</option>
+                <option value="QueueSense_Assembly_and_Presentation_Guide.mp4">System &amp; Demo Walkthrough (4m 44s)</option>
+              </select>
+            </div>
+            <video id="vault-video" controls preload="metadata" poster="/assets/media/photos/assembly_guide_preview.jpg">
+              <source id="vault-video-src" src="/assets/media/videos/QueueSense_Real_Kit_Assembly_Guide.mp4" type="video/mp4" />
             </video>
           </div>
         </div>
@@ -780,9 +790,26 @@
         </div>
 
         <div class="glass-card">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+            <span class="lbl">Built-In Project Guides &amp; Specifications (Offline Ready)</span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button class="btn" onclick="showDoc('wiring')">Wiring &amp; BOM</button>
+              <button class="btn" onclick="showDoc('assembly')">Assembly Guide</button>
+              <button class="btn" onclick="showDoc('architecture')">Architecture</button>
+              <button class="btn" onclick="showDoc('business')">Business ROI</button>
+              <button class="btn" onclick="showDoc('api')">API Spec</button>
+            </div>
+          </div>
+          <pre class="code-view" id="doc-reader" style="white-space:pre-wrap;font-family:var(--font-sans);font-size:12.5px;line-height:1.55">Loading built-in documentation…</pre>
+        </div>
+
+        <div class="glass-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
             <span class="lbl">ESP32 Firmware (firmware/QueueSense/QueueSense.ino)</span>
-            <button class="btn" onclick="openAsset('firmware/QueueSense/QueueSense.ino')">Open Source File</button>
+            <div style="display:flex;gap:8px">
+              <button class="btn" onclick="copyFirmware(this)">Copy Firmware</button>
+              <button class="btn" onclick="openAsset('firmware/QueueSense/QueueSense.ino')">Open Source File</button>
+            </div>
           </div>
           <pre class="code-view" id="fw-preview">Loading firmware…</pre>
         </div>
@@ -864,7 +891,9 @@ const commands = [
   { label: "Toggle Calibration & Serial Console Drawer", hint: "UI", run: () => { switchView("usb"); toggleDrawer(); } },
   { label: "Toggle Traffic Simulator", hint: "Hub", run: () => toggleSim() },
   { label: "Toggle Sidebar Collapse", hint: modKey + "\\", run: () => toggleSidebar() },
-  { label: "Switch Obsidian / Porcelain Theme", hint: "Theme", run: () => toggleTheme() }
+  { label: "Switch Obsidian / Porcelain Theme", hint: "Theme", run: () => toggleTheme() },
+  { label: "Install QueueSense Studio to This PC", hint: "App", run: () => handleInstallClick() },
+  { label: "Download Ready-to-Flash QueueSense.ino", hint: "Firmware", run: () => { window.location.href = "/api/v1/project/firmware/download"; } }
 ];
 
 let cmdIdx = 0;
@@ -1066,9 +1095,71 @@ function connectWs() {
   ws.onclose = () => setTimeout(connectWs, 1500);
 }
 
+let fullFirmwareCode = "";
+let projectDocs = {};
+let installState = { is_installed: false, can_install: false };
+
+async function refreshInstallStatus() {
+  try {
+    installState = await (await fetch("/api/v1/app/install-status")).json();
+    const btn = document.getElementById("install-pc-btn");
+    if (installState.is_installed) {
+      btn.textContent = "✓ Installed on PC";
+      btn.style.color = "var(--mint)";
+    } else if (installState.can_install) {
+      btn.textContent = "⬇ Install to PC";
+      btn.style.color = "";
+    } else {
+      btn.textContent = "Desktop Mode";
+    }
+  } catch (e) {}
+}
+
+async function handleInstallClick() {
+  if (!installState.can_install && !installState.is_installed) return;
+  const btn = document.getElementById("install-pc-btn");
+  if (installState.is_installed) {
+    btn.textContent = "✓ Start Menu + Desktop Ready";
+    setTimeout(refreshInstallStatus, 2000);
+    return;
+  }
+  btn.textContent = "Installing…";
+  const r = await fetch("/api/v1/app/install", { method: "POST" });
+  if (r.ok) {
+    await refreshInstallStatus();
+    btn.textContent = "✓ Added to Desktop & Start Menu!";
+    setTimeout(refreshInstallStatus, 3000);
+  }
+}
+
+function switchVideo(filename) {
+  const vid = document.getElementById("vault-video");
+  const src = document.getElementById("vault-video-src");
+  src.src = "/assets/media/videos/" + filename;
+  vid.load();
+}
+
+function showDoc(key) {
+  document.getElementById("doc-reader").textContent = projectDocs[key] || "Documentation section unavailable.";
+}
+
+async function copyFirmware(btn) {
+  if (!fullFirmwareCode) return;
+  await navigator.clipboard.writeText(fullFirmwareCode);
+  const old = btn.textContent;
+  btn.textContent = "✓ Copied!";
+  setTimeout(() => { btn.textContent = old; }, 1600);
+}
+
 fetch("/api/v1/project/assets").then(r => r.json()).then(d => {
-  document.getElementById("fw-preview").textContent = d.firmware_snippet || "Firmware source loaded.";
+  fullFirmwareCode = d.firmware_code || d.firmware_snippet || "";
+  document.getElementById("fw-preview").textContent = fullFirmwareCode || "Firmware source loaded.";
 });
+fetch("/api/v1/project/docs").then(r => r.json()).then(d => {
+  projectDocs = d || {};
+  showDoc("wiring");
+});
+refreshInstallStatus();
 fetch("/api/v1/lanes").then(r => r.json()).then(renderHub);
 refreshUsb();
 setInterval(refreshUsb, 1500);
