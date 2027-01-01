@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 APP_NAME = "QueueSense Studio"
-APP_VERSION = "1.3.0"
+APP_VERSION = "1.4.0"
 EXE_NAME = "QueueSense.exe"
 
 
@@ -41,9 +41,10 @@ def _find_source_exe(resource_root: Path) -> Path | None:
     if getattr(sys, "frozen", False):
         exe = Path(sys.executable)
         return exe if exe.exists() else None
-    candidate = resource_root / "releases" / EXE_NAME
-    if candidate.exists():
-        return candidate
+    for name in ("QueueSense-Windows-x64-Portable.exe", EXE_NAME):
+        candidate = resource_root / "releases" / name
+        if candidate.exists():
+            return candidate
     return None
 
 

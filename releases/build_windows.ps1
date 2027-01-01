@@ -10,6 +10,7 @@ pyinstaller --noconfirm --clean --distpath releases --workpath $workDir desktop/
 if ($LASTEXITCODE -ne 0) { throw "PyInstaller build failed" }
 
 if (Test-Path $workDir) { Remove-Item -Recurse -Force $workDir -ErrorAction SilentlyContinue }
+Copy-Item -Force ".\releases\QueueSense.exe" ".\releases\QueueSense-Windows-x64-Portable.exe"
 Start-Sleep -Seconds 2
 
 Write-Host "Verifying built executable..." -ForegroundColor Cyan

@@ -1,18 +1,21 @@
-# QueueSense Windows Releases
+# QueueSense Releases — Windows & macOS Downloads
 
-Download the latest standalone Windows desktop app (**`QueueSense.exe`**) from the **[GitHub Releases](../../releases)** page—or build it locally from source in one command.
+Every QueueSense release on the **[GitHub Releases](https://github.com/HarshithVarma-28/QueueSense/releases)** page includes dedicated, clearly labeled installers and bundles for **both Windows and macOS**, plus the **ESP32 Firmware Kit** and **Python Package**.
 
-## What `QueueSense.exe` Does Out of the Box
+## Which File Should I Download?
 
-1. **USB Plug-and-Play Auto-Detection:** Plug your QueueSense ESP32 into any Windows PC via USB—the app scans COM ports every 2 seconds, auto-connects at `115200` baud, and displays the live **0.96" OLED Hardware Digital Twin**, **Traffic-Light LEDs**, **HC-SR04 Ultrasonic Radar**, and **Serial Telemetry Monitor**.
-2. **Direct Hardware Control:** Trigger `+1 Entry`, `-1 Exit`, `Calibrate Avg Speed`, and `Reset` directly over USB.
-3. **Virtual USB ESP32 Mode:** Test the entire hardware + hub workflow even without a physical board plugged in.
-4. **Full Project Suite Inside One App:** Includes the Multi-Lane Store Command Center, Customer Signage Kiosk, Business ROI Studio, Hardware Pinout Schematic, Execution Videos, and ESP32 Firmware viewer.
+| OS / Platform | File Name | Best For |
+|---|---|---|
+| 🪟 **Windows 10 / 11 (x64)** | `QueueSense-Windows-x64-Installer.exe` | Standard PC installation (Start Menu, Desktop icon, Uninstaller) |
+| 🪟 **Windows 10 / 11 (Portable)** | `QueueSense-Windows-x64-Portable.exe` | Single-file portable run (includes 1-click *"Install to PC"* inside app) |
+| 🪟 **Windows Portable ZIP** | `QueueSense-Windows-x64-Portable.zip` | Zipped portable `.exe` + README + License |
+| 🍎 **macOS (Apple Silicon M1–M4)** | `QueueSense-macOS-AppleSilicon.dmg` | Standard Mac drag-to-`Applications` disk image |
+| 🍎 **macOS App Archive** | `QueueSense-macOS-AppleSilicon.zip` | Zipped `QueueSense Studio.app` |
+| 🔌 **ESP32 Hardware** | `QueueSense-ESP32-Firmware-Kit.zip` | Flashing `QueueSense.ino` + wiring schematic + Wokwi sim |
+| 🐍 **Python Package** | `queuesense_hub-*.whl` | `pip install` (`queuesense-hub` / `queuesense-desktop` CLI) |
 
-## Build Locally on Windows
+## Build Windows Installer / Portable Locally
 
 ```powershell
 .\releases\build_windows.ps1
 ```
-
-Outputs `releases\QueueSense.exe`.

@@ -1,75 +1,101 @@
 <div align="center">
 
-# QueueSense
+![QueueSense Banner](media/banner.svg)
 
-### *"Know Your Wait Before You Stand!"*
+<br />
 
-**Real-Time IoT Queue Telemetry, Dynamic Wait-Time Estimation & Multi-Lane Store Command Center**
+[![CI](https://img.shields.io/github/actions/workflow/status/HarshithVarma-28/QueueSense/ci.yml?branch=main&label=CI%20Tests&logo=github-actions&style=for-the-badge)](.github/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/HarshithVarma-28/QueueSense?label=Download%20App&logo=github&color=818cf8&style=for-the-badge)](https://github.com/HarshithVarma-28/QueueSense/releases)
+[![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-0078D4?logo=windows&logoColor=white&style=for-the-badge)](https://github.com/HarshithVarma-28/QueueSense/releases)
+[![macOS](https://img.shields.io/badge/macOS-Apple%20Silicon-111827?logo=apple&logoColor=white&style=for-the-badge)](https://github.com/HarshithVarma-28/QueueSense/releases)
+[![GHCR](https://img.shields.io/badge/Docker-GHCR%20Multi--Arch-2496ED?logo=docker&logoColor=white&style=for-the-badge)](https://github.com/HarshithVarma-28/QueueSense/pkgs/container/queuesense-hub)
+[![License: MIT](https://img.shields.io/badge/License-MIT-34d399?style=for-the-badge)](LICENSE)
 
-[![CI](https://img.shields.io/badge/CI-GitHub%20Actions-2088FF?logo=github-actions&logoColor=white)](.github/workflows/ci.yml)
-[![Firmware](https://img.shields.io/badge/MCU-ESP32%20DevKit%20V1-E7352C?logo=espressif&logoColor=white)](firmware/QueueSense/QueueSense.ino)
-[![Backend](https://img.shields.io/badge/Backend-FastAPI%20%2B%20WebSockets-009688?logo=fastapi&logoColor=white)](backend/queuesense_hub/app.py)
-[![Simulation](https://img.shields.io/badge/Sim-Wokwi%20Ready-4B32C3)](simulation/diagram.json)
-[![BOM Cost](https://img.shields.io/badge/Per--Lane%20BOM-%3C%20%E2%82%B91%2C500%20(~%2418)-22C55E)](hardware/WIRING_AND_BOM.md)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+<p>
+  <a href="#-download--run-choose-your-platform">Download App</a> •
+  <a href="#-real-hardware--live-demo">Live Demo &amp; Videos</a> •
+  <a href="#-built-for-businesses-use-cases--roi">Business ROI</a> •
+  <a href="#-system-architecture">Architecture</a> •
+  <a href="#-hardware-wiring--safety">Hardware Pinout</a> •
+  <a href="#-faq--first-run-tips">FAQ</a>
+</p>
 
 </div>
 
 ---
 
-## Why QueueSense Exists
+## 💡 Why QueueSense Exists
 
-Shoppers never abandon a checkout line because they hate paying—they abandon it because **waiting time is invisible**. A line with two overflowing monthly grocery carts looks shorter than a line with five people buying one coffee, yet takes three times longer. That blind guesswork creates:
+Shoppers never abandon a checkout line because they hate paying—they walk out because **waiting time is invisible**. Two overflowing monthly grocery carts take three times longer than five students buying one coffee, yet shoppers guess blindly by headcount:
 
-- **Walk-Out Revenue Loss:** Impatient customers drop baskets during lunch rushes and weekend peaks.
-- **Severe Lane Imbalance:** One counter jams at 14+ minutes while the counter beside it sits nearly empty.
-- **Blind Staffing:** Store managers spot bottlenecks *after* complaints happen, not before.
+- **Walk-Out Revenue Loss:** Impatient customers abandon baskets during lunch rushes and weekend peaks.
+- **Uneven Counter Crowds:** One lane jams at `14+ minutes` while the lane right next to it sits half empty.
+- **Zero Staffing Visibility:** Managers discover bottlenecks *after* lines spill into the aisles.
 
-**QueueSense** turns every checkout counter into a **live traffic-light scoreboard**—combining low-cost **ESP32 edge sensor nodes** (`< ₹1,500 / ~$18` per lane) with a real-time **OLED counter display**, an onboard **Wi-Fi SoftAP web monitor**, and an optional **Multi-Lane Command Center & Customer Entrance Signage Hub**.
+**QueueSense** turns every checkout lane into a **live traffic-light scoreboard** (`FAST` • `MODERATE` • `BUSY`) for **under ₹1,500 (~$18) per counter**—complete with **ESP32 edge firmware**, a **cross-platform Desktop Studio for Windows & macOS** with **USB Plug & Play**, and a **Multi-Lane Store Hub**.
 
 ---
 
-## Hardware Execution & Live Demo Showcase
+## 🚀 Download & Run (Choose Your Platform)
 
-| 1. Breadboard Hardware Assembly | 2. Enclosed Counter Unit (Live OLED) | 3. Live ESP32 Web Dashboard (`192.168.4.1`) |
+> **Visit [GitHub Releases](https://github.com/HarshithVarma-28/QueueSense/releases) and pick the file matching your computer:**
+
+| Platform | File to Download | How to Use |
+|---|---|---|
+| 🪟 **Windows 10 / 11** *(Recommended)* | **`QueueSense-Windows-x64-Installer.exe`** | Run the setup wizard → adds **Start Menu** & **Desktop** shortcuts automatically |
+| 🪟 **Windows 10 / 11** *(Portable)* | **`QueueSense-Windows-x64-Portable.exe`** | Zero-install single `.exe` → double-click, plug USB, or click **⬇ Install to PC** inside |
+| 🍎 **macOS** *(Apple Silicon M1–M4)* | **`QueueSense-macOS-AppleSilicon.dmg`** | Open `.dmg` and drag **QueueSense Studio** into **Applications** *(or use `.zip`)* |
+| 🔌 **ESP32 Hardware Kit** | **`QueueSense-ESP32-Firmware-Kit.zip`** | Flash `QueueSense/QueueSense.ino` via Arduino IDE or PlatformIO |
+| 🐳 **Docker** *(Server / Raspberry Pi)* | [GitHub Packages (GHCR)](https://github.com/HarshithVarma-28/QueueSense/pkgs/container/queuesense-hub) | `docker pull ghcr.io/harshithvarma-28/queuesense-hub:latest` |
+| 🐍 **Python CLI** *(Any OS)* | Source / Wheel (`pip`) | `pip install "git+https://github.com/HarshithVarma-28/QueueSense.git"` → `queuesense-desktop` |
+
+### What You Get Inside QueueSense Studio (Windows & macOS)
+
+- **🔌 USB Plug & Play Hardware Twin:** Plug in your ESP32 via USB—auto-detects the COM/Serial port at `115200` baud, mirrors the `0.96"` OLED live, displays the HC-SR04 Ultrasonic distance radar (`80 cm` trigger), and lets you test `+1 / -1 / Calibrate / Reset` over USB *(plus a **Virtual USB Demo** if no board is plugged in yet)*.
+- **🏬 Multi-Lane Store Command Center:** Merges your USB-connected ESP32 lane alongside store counters with live `1 Hz` WebSocket charts, fastest-lane routing, and SLA alerts.
+- **📺 Customer Entrance Signage (`/kiosk`):** Fullscreen zero-clutter scoreboard for store entrance TVs/tablets.
+- **✨ Business ROI Studio:** Interactive calculator for prevented walkouts, monthly recovered revenue, and hardware payback days.
+- **🎬 Offline Blueprint, Videos & Code Vault:** Embedded hardware schematic, real photos, **both execution videos**, full documentation guides, and **1-click `QueueSense.ino` download**.
+- **⌨️ Arc-Inspired Spatial UI:** Frosted-glass layout, **Obsidian Aura (Dark)** & **Porcelain Aura (Light)** themes, collapsible sidebar (`Cmd+\` / `Ctrl+\`), and **Command Palette (`Cmd+K` / `Ctrl+K`)**.
+
+---
+
+## 📸 Real Hardware & Live Demo
+
+| 1. Breadboard Assembly | 2. Enclosed Counter Unit (Live OLED) | 3. Live ESP32 Web UI (`192.168.4.1`) |
 | :---: | :---: | :---: |
 | ![Breadboard Assembly](media/photos/breadboard_assembly.jpg) | ![Enclosed Prototype OLED](media/photos/enclosed_prototype_oled.jpg) | ![Live Web Dashboard](media/photos/live_web_dashboard.jpg) |
-| ESP32 DevKit V1 + Dual FC-51 IR Gates + HC-SR04 + 0.96" SSD1306 OLED + Status LEDs | Live OLED readout (`WAIT: 0M`, `IN LINE: 0 [FAST]`, `AVG: 2.0M DESK: FREE`) + Traffic LEDs | Zero-internet SoftAP (`QueueSense-KLH-B08`) updating every 1 second with calibration controls |
+| ESP32 DevKit V1 + Dual FC-51 IR Gates + HC-SR04 + 0.96" SSD1306 OLED + Status LEDs | Live OLED readout (`WAIT: 0M`, `IN LINE: 0 [FAST]`, `AVG: 2.0M DESK: FREE`) + LEDs | Zero-internet SoftAP (`QueueSense-KLH-B08`) auto-refreshing every 1 second |
 
-### Execution & Assembly Videos
+### 🎬 Full Execution & Assembly Videos
 
-| Video | Focus | Location |
+| Video | What It Covers | File |
 |---|---|---|
-| **Real-Kit Hardware Assembly & Execution Guide** | Pin-by-pin ESP32 wiring, OLED header soldering, 1kΩ/2kΩ divider, firmware flash, cardboard checkout rig | [QueueSense_Real_Kit_Assembly_Guide.mp4](media/videos/QueueSense_Real_Kit_Assembly_Guide.mp4) |
-| **System Walkthrough & Live Demo Guide** | End-to-end architecture, IR anti-glitch demo, ultrasonic billing timer & presentation walkthrough | [QueueSense_Assembly_and_Presentation_Guide.mp4](media/videos/QueueSense_Assembly_and_Presentation_Guide.mp4) |
+| **Real-Kit Hardware Assembly & Execution** | Pin-by-pin ESP32 wiring, OLED header soldering, `1kΩ/2kΩ` safety divider, flashing, cardboard rig | [`QueueSense_Real_Kit_Assembly_Guide.mp4`](media/videos/QueueSense_Real_Kit_Assembly_Guide.mp4) |
+| **System Walkthrough & Live Demo** | End-to-end architecture, IR anti-glitch demo, ultrasonic billing timer & presentation flow | [`QueueSense_Assembly_and_Presentation_Guide.mp4`](media/videos/QueueSense_Assembly_and_Presentation_Guide.mp4) |
 
-> See [Demo, Videos & Presentation Assets](docs/DEMO_AND_MEDIA.md) for slide decks (`B08.pptx`, `QueueSense_B08_Presentation.pptx`) and full media index.
+> Slide decks (`B08.pptx`, `QueueSense_B08_Presentation.pptx`) and speaking scripts live in [`docs/presentations/`](docs/presentations) and [`docs/DEMO_AND_MEDIA.md`](docs/DEMO_AND_MEDIA.md).
 
 ---
 
-## Built for Business Owners: High-Impact Use Cases & ROI
+## 💼 Built for Businesses: Use Cases & ROI
 
-QueueSense delivers the visibility of ₹50,000+ overhead AI camera systems at **1/30th the cost**, with **zero privacy concerns** (no cameras, no PII, pure IR + ultrasonic presence sensing).
+QueueSense delivers the counter intelligence of `₹50,000+` camera analytics systems at **1/30th the cost**, with **zero privacy concerns** (no cameras, no PII—pure IR & sound pulses).
 
-| Industry | Pain Point Solved | Business Outcome |
+| Industry | Pain Point Solved | Commercial Impact |
 |---|---|---|
-| **Supermarkets & Hypermarkets** | Shoppers picking short-looking trolley lanes that stall for 15+ minutes | Self-balancing lanes, fewer abandoned baskets, instant entrance signage |
-| **Campus Canteens & QSRs** | 12:30 PM lunch-rush bottlenecks & students walking out before ordering | Faster table/counter turnover & live wait checks from students' phones |
-| **Clinics, Pharmacies & Labs** | Anxious patients crowding reception desks asking *"How much longer?"* | Calm waiting areas, real-time billing/token pace tracking |
-| **Banks & Retail Service Desks** | Uneven counter utilization between express queries and complex requests | Dynamic SLA alerts (`>10 mins`) tell supervisors when to open an express desk |
+| **🛒 Supermarkets & Hypermarkets** | Shoppers trapped behind huge carts while express counters sit idle | Self-balancing lanes, fewer abandoned baskets, clear entrance signage |
+| **🍽️ Campus Canteens & QSRs** | 12:30 PM lunch-rush spikes & students walking away | Live wait checks from phones before walking over; faster counter turnover |
+| **🏥 Clinics, Pharmacies & Labs** | Anxious patients crowding reception asking *"How much longer?"* | Calm waiting areas driven by real consultation/billing pace |
+| **🏦 Banks & Service Desks** | Complex requests blocking quick inquiries on adjacent desks | Automated `>10 min` SLA alerts tell managers when to open an express desk |
 
-### Unit Economics & Payback Snapshot
-
-For a **4-counter store** serving **600 daily customers** (`₹450` avg basket, `8%` peak walkout rate, `35%` walkout recovery):
-- **Total Hardware Investment (4 Lanes):** **₹5,780 (~$69 USD)** at ₹1,445/lane prototype cost (drops to **~₹965/lane** in bulk).
-- **Recovered Revenue:** **~₹7,560/day** (`~₹2,26,800/month`).
-- **Payback Period:** **< 1 day** of live peak-hour operation.
-
-Run custom store numbers live inside the **Business ROI Calculator** on the [Store Command Center](dashboard/index.html), or read the full [Commercial Business Case & ROI Playbook](docs/BUSINESS_CASE_AND_ROI.md).
+> **4-Lane ROI Snapshot** (`600` daily shoppers, `₹450` avg basket, `8%` peak walkout rate, `35%` recovery):
+> **₹5,780 (~$69)** total hardware CapEx → **~₹2,26,800/month** recovered revenue → **Payback in < 1 day**.
+> See the full model in [`docs/BUSINESS_CASE_AND_ROI.md`](docs/BUSINESS_CASE_AND_ROI.md).
 
 ---
 
-## System Architecture: *Eyes → Brain → Voice → Store Hub*
+## 🏗 System Architecture
 
 ```mermaid
 flowchart LR
@@ -88,14 +114,14 @@ flowchart LR
     subgraph VOICE["3. LOCAL LANE OUTPUT"]
         OLED["0.96&quot; SSD1306 I2C OLED (0x3C)<br/>Zero-Library Built-in Driver"]
         LED["Traffic-Light LEDs<br/>Yellow (D26) • Red (D25)"]
-        AP["SoftAP Web UI (192.168.4.1)<br/>QueueSense-KLH-B08"]
+        AP["SoftAP Web UI (192.168.4.1)<br/>+ USB Serial JSON (115200)"]
     end
 
-    subgraph HUB["4. MULTI-LANE STORE HUB (Optional)"]
-        API["FastAPI + WebSocket Server<br/>SQLite Telemetry • Load Balancer"]
-        CMD["Manager Command Center<br/>Alerts • Charts • ROI Engine"]
-        KIOSK["Entrance Signage Kiosk (/kiosk)<br/>Fastest Lane Routing"]
-        API --> CMD
+    subgraph HUB["4. DESKTOP STUDIO & STORE HUB"]
+        APP["Windows & macOS Desktop App<br/>USB Digital Twin • Cmd/Ctrl+K"]
+        API["FastAPI + 1 Hz WebSocket Hub<br/>SQLite • Load Balancer • ROI"]
+        KIOSK["Entrance Signage (/kiosk)"]
+        API --> APP
         API --> KIOSK
     end
 
@@ -105,126 +131,77 @@ flowchart LR
     MATH --> OLED
     MATH --> LED
     MATH --> AP
-    MATH -. "POST /api/v1/telemetry" .-> API
+    AP -. "USB Serial / HTTP Telemetry" .-> API
 ```
 
 ---
 
-## Engineering Highlights
+## 🔌 Hardware Wiring & Safety
 
-1. **Zero-Dependency Embedded Firmware ([`QueueSense.ino`](firmware/QueueSense/QueueSense.ino)):** Compiles cleanly on ESP32 Arduino Core / PlatformIO without third-party OLED or sensor libraries—includes a custom 1 KB SSD1306 framebuffer + 5×7 PROGMEM ASCII bitmap renderer.
-2. **Hardware Protection & Signal Integrity ([`WIRING_AND_BOM.md`](hardware/WIRING_AND_BOM.md)):** Protects the 3.3V ESP32 GPIO 18 input from the HC-SR04's 5V `ECHO` line via a `1 kΩ / 2 kΩ` resistive divider (`3.33V` safe level).
-3. **Anti-Glitch Finite State Machine:** Combines edge-triggered IR sensing with a `1,500 ms` per-gate cooldown (eliminating swinging-bag double counts) and a 3-sample ultrasonic hysteresis filter (`≤ 80 cm`) before starting/stopping the service timer.
-4. **Adaptive EWMA Billing-Speed Estimation:** Dynamically adapts to basket size (coffee vs. full trolley) using Exponentially Weighted Moving Average (`α = 0.30`), rejecting `< 5s` hand-wave glitches and `> 15 min` outliers.
-5. **Multi-Lane Edge-to-Cloud Hub ([`backend/queuesense_hub`](backend/queuesense_hub/)):** FastAPI + `1 Hz` WebSocket broadcast engine + SQLite telemetry persistence + Poisson store-traffic simulator + automated load-balancing alerts and fastest-lane routing.
-6. **Verified & CI-Backed:** Full `unittest`/`pytest` suite covering firmware FSM invariants, EWMA math, REST/WebSocket integration, SQLite persistence, and ROI calculations, plus GitHub Actions CI for backend tests, Ruff linting, Wokwi JSON validation, and PlatformIO firmware compilation.
+![QueueSense Hardware Pinout](hardware/pinout.svg)
+
+- **BOM Cost:** `₹1,445` (`~$17.20`) single-unit prototype (`~₹965` / `~$11.50` per lane in 50-unit bulk).
+- **3.3V GPIO Protection:** HC-SR04 `ECHO` (`5V`) is stepped down cleanly to `3.33V` via a `1 kΩ / 2 kΩ` resistive divider on `GPIO 18`.
+- **Full Pin Table, Divider Math & Wokwi Sim:** [`hardware/WIRING_AND_BOM.md`](hardware/WIRING_AND_BOM.md) • [`simulation/diagram.json`](simulation/diagram.json) • [`docs/ASSEMBLY_GUIDE.md`](docs/ASSEMBLY_GUIDE.md).
 
 ---
 
-## Quick Start
-
-### Option A — Complete Desktop App (`QueueSense-Setup-x64.exe` / `QueueSense.exe` / macOS)
-
-1. Download **`QueueSense-Setup-x64.exe`** (Windows Installer with Start Menu & Desktop shortcut), **`QueueSense.exe`** (portable Windows app with built-in *"Install to PC"* button), or **`QueueSense-macOS.zip`** from **[GitHub Releases](https://github.com/HarshithVarma-28/QueueSense/releases)**.
-2. Plug your QueueSense ESP32 into any USB port and open **QueueSense Studio**.
-3. **Zero External Tools Needed:** Auto-connects over USB (`115200` baud), displays the live OLED Digital Twin + HC-SR04 Ultrasonic Radar, and embeds the Multi-Lane Store Hub, Entrance Kiosk, ROI Studio, Hardware Pinout Schematic, Both Execution Videos, Built-In Guides, and 1-Click `QueueSense.ino` Firmware Download.
-
-### Option B — Install Python Package (`pip`) or Docker Container (GitHub Packages)
+## 🧑‍💻 Developer Quick Start (Run From Source)
 
 ```bash
-# Install directly from GitHub as a Python package + CLI tools
-pip install "git+https://github.com/HarshithVarma-28/QueueSense.git"
-queuesense-hub       # Starts Multi-Lane Hub on :8000
-queuesense-desktop   # Launches Desktop Studio window
-
-# Or pull the multi-arch container from GitHub Packages (amd64 / arm64 / Raspberry Pi)
-docker pull ghcr.io/harshithvarma-28/queuesense-hub:latest
-docker run -p 8000:8000 ghcr.io/harshithvarma-28/queuesense-hub:latest
-```
-
-### Option C — Run From Source or Docker Compose
-
-```bash
-# 1. Install dev dependencies & run tests
+# 1. Install dependencies & run the test suite (13/13 tests)
 pip install -r requirements-dev.txt
 python -m unittest discover -s tests -v
 
-# 2. Start the live Command Center, Simulator & WebSocket Hub
+# 2. Launch the Store Hub (http://127.0.0.1:8000) or Desktop Studio
 python run_hub.py
-# Or: docker compose up --build
-```
+# Or launch the native Desktop Studio window:
+python desktop/QueueSenseDesktop.py
 
-### Option C — Flash Real ESP32 Hardware
-
-1. Wire the kit using [`hardware/pinout.svg`](hardware/pinout.svg) and [`docs/ASSEMBLY_GUIDE.md`](docs/ASSEMBLY_GUIDE.md).
-2. Flash [`firmware/QueueSense/QueueSense.ino`](firmware/QueueSense/QueueSense.ino) via **Arduino IDE** (`ESP32 Dev Module`, `115200` baud) or **PlatformIO**:
-   ```bash
-   pio run -d firmware -t upload
-   ```
-   *(Tip: If upload hangs while GPIO 12 is wired to the Exit IR module, temporarily unplug the D12 jumper during flashing.)*
-3. Connect any smartphone or laptop to Wi-Fi **`QueueSense-KLH-B08`** (password: `queuesense`) and open **`http://192.168.4.1`**.
-
-### Option D — Simulate Hardware in Wokwi
-
-Open [`simulation/diagram.json`](simulation/diagram.json) and [`simulation/wokwi.toml`](simulation/wokwi.toml) in the VS Code Wokwi extension to test the ESP32 + OLED + HC-SR04 + IR gate pushbuttons + Traffic-Light LEDs without physical hardware.
-
----
-
-## Repository Structure
-
-```text
-queuesense/
-├── firmware/
-│   ├── QueueSense/QueueSense.ino     # Zero-dependency ESP32 firmware (OLED + IR + HC-SR04 + SoftAP)
-│   └── platformio.ini                # PlatformIO build configuration
-├── backend/queuesense_hub/
-│   ├── app.py                        # FastAPI REST + 1 Hz WebSocket Hub
-│   ├── engine.py                     # Anti-glitch FSM, EWMA estimator, Load Balancer & ROI engine
-│   ├── models.py                     # Pydantic v2 telemetry & analytics schemas
-│   ├── simulator.py                  # Multi-lane Poisson store-traffic simulator
-│   └── storage.py                    # SQLite telemetry persistence
-├── dashboard/
-│   ├── index.html                    # Store Manager Command Center + Live Chart + ROI Calculator
-│   └── kiosk.html                    # Customer-Facing Entrance Digital Signage Board
-├── hardware/
-│   ├── pinout.svg                    # Visual schematic & voltage-divider safety diagram
-│   └── WIRING_AND_BOM.md             # Pin table, 5V->3.3V divider math & unit economics BOM
-├── simulation/
-│   ├── diagram.json                  # Wokwi ESP32 hardware simulation circuit
-│   └── wokwi.toml                    # Wokwi port forwarding & firmware path
-├── tests/
-│   ├── test_engine.py                # Unit tests for FSM, EWMA, load balancer & ROI
-│   └── test_api.py                   # FastAPI REST, SQLite & WebSocket integration tests
-├── docs/
-│   ├── ARCHITECTURE.md               # Deep system design & math specification
-│   ├── ASSEMBLY_GUIDE.md             # Step-by-step physical build & calibration playbook
-│   ├── API_SPEC.md                   # Firmware & Hub REST/WebSocket endpoint reference
-│   ├── BUSINESS_CASE_AND_ROI.md      # Commercial deployment guide & ROI analysis
-│   ├── DEMO_AND_MEDIA.md             # Videos, hardware photos & presentation deck index
-│   └── presentations/                # Review slide decks & team speaking scripts
-├── media/
-│   ├── photos/                       # Real hardware, OLED & live dashboard photos
-│   └── videos/                       # Full assembly & live execution guide MP4s
-├── .github/workflows/ci.yml          # Automated tests, lint & PlatformIO build CI
-├── Dockerfile & docker-compose.yml   # Containerized Store Hub deployment
-├── pyproject.toml                    # Package metadata & pytest/ruff configuration
-└── LICENSE                           # MIT License
+# 3. Flash ESP32 via PlatformIO (or Arduino IDE)
+pio run -d firmware -t upload
 ```
 
 ---
 
-## Documentation Index
+## ❓ FAQ & First-Run Tips
 
-- **[System Architecture & Math Spec](docs/ARCHITECTURE.md)**
-- **[Hardware Wiring, Safety & BOM](hardware/WIRING_AND_BOM.md)**
-- **[Step-by-Step Assembly & Calibration Guide](docs/ASSEMBLY_GUIDE.md)**
-- **[Commercial Business Case & ROI Playbook](docs/BUSINESS_CASE_AND_ROI.md)**
-- **[REST & WebSocket API Reference](docs/API_SPEC.md)**
-- **[Execution Videos & Presentation Media](docs/DEMO_AND_MEDIA.md)**
+<details>
+<summary><b>Windows SmartScreen or macOS Gatekeeper shows an unsigned-app notice on first open</b></summary>
+Because open-source community builds are not signed with a paid EV certificate yet:
+- **Windows:** Click **More info** → **Run anyway**.
+- **macOS:** **Right-click** `QueueSense Studio.app` → **Open** → **Open** (only needed once).
+</details>
+
+<details>
+<summary><b>My ESP32 is plugged in via USB—why doesn't a COM port appear?</b></summary>
+Install the standard USB-UART driver for your ESP32 board (Silicon Labs **CP210x** or WCH **CH340**), use a data-capable Micro-USB/USB-C cable (not charge-only), and click **Scan Ports** inside the USB popover. You can also test everything immediately via **Virtual USB Demo**.
+</details>
+
+<details>
+<summary><b>Arduino IDE upload hangs while uploading QueueSense.ino</b></summary>
+`GPIO 12 (D12)` is an ESP32 boot-strapping pin connected to the Exit IR sensor. Temporarily unplug the `D12` jumper wire during upload, then plug it back in once flashing completes.
+</details>
 
 ---
 
-## Project Team (KLH Deemed to be University • Section 14, Batch 08)
+## 📁 Repository Structure & Documentation
+
+| Path | Purpose |
+|---|---|
+| [`firmware/QueueSense/QueueSense.ino`](firmware/QueueSense/QueueSense.ino) | Zero-dependency ESP32 firmware (SSD1306 OLED, IR FSM, HC-SR04, SoftAP, USB JSON) |
+| [`backend/queuesense_hub/`](backend/queuesense_hub) | FastAPI + WebSocket hub, USB serial bridge, SQLite store, simulator & ROI engine |
+| [`desktop/`](desktop) | Cross-platform Windows & macOS Desktop Studio launcher, icon & PyInstaller spec |
+| [`dashboard/`](dashboard) | Arc-inspired Desktop Studio (`desktop.html`), Store Hub (`index.html`), Kiosk (`kiosk.html`) |
+| [`releases/`](releases) | Windows Inno Setup installer (`.iss`), build scripts & release guide |
+| [`packages/`](packages) | Python wheel/sdist & ESP32 firmware ZIP packaging scripts |
+| [`simulation/`](simulation) | Wokwi circuit diagram & forwarding configuration |
+| [`tests/`](tests) | Unit & FastAPI/WebSocket/USB integration tests |
+| [`docs/`](docs) | [`ARCHITECTURE.md`](docs/ARCHITECTURE.md) • [`ASSEMBLY_GUIDE.md`](docs/ASSEMBLY_GUIDE.md) • [`BUSINESS_CASE_AND_ROI.md`](docs/BUSINESS_CASE_AND_ROI.md) • [`API_SPEC.md`](docs/API_SPEC.md) • [`DEMO_AND_MEDIA.md`](docs/DEMO_AND_MEDIA.md) |
+
+---
+
+## 👥 Project Team (KLH Deemed to be University • Section 14, Batch 08)
 
 | Contributor | Role & Engineering Ownership |
 |---|---|
@@ -235,6 +212,8 @@ queuesense/
 
 ---
 
-## License
+<div align="center">
 
-Released under the [MIT License](LICENSE).
+Released under the [MIT License](LICENSE) • Built with ❤️ for faster queues everywhere.
+
+</div>

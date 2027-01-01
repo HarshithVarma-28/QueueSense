@@ -1,7 +1,7 @@
 [Setup]
 AppId={{8D4F6A2E-1B3C-4E91-9A2D-5F1A7B8C9D0E}
 AppName=QueueSense Studio
-AppVersion=1.3.0
+AppVersion=1.4.0
 AppPublisher=QueueSense Project (KLH Batch 08)
 AppPublisherURL=https://github.com/HarshithVarma-28/QueueSense
 AppSupportURL=https://github.com/HarshithVarma-28/QueueSense/issues
@@ -10,7 +10,7 @@ DefaultGroupName=QueueSense Studio
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 OutputDir=..\releases
-OutputBaseFilename=QueueSense-Setup-x64
+OutputBaseFilename=QueueSense-Windows-x64-Installer
 SetupIconFile=..\desktop\queuesense.ico
 UninstallDisplayIcon={app}\QueueSense.exe
 Compression=lzma2
