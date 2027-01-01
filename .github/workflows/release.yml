@@ -1,4 +1,4 @@
-name: Build & Publish Windows Release
+name: Build & Publish Cross-Platform Releases
 
 on:
   push:
@@ -10,42 +10,71 @@ permissions:
   contents: write
 
 jobs:
-  build-windows-release:
-    name: Build QueueSense.exe (Windows x64)
+  build-windows:
+    name: Build Windows x64 (QueueSense.exe)
     runs-on: windows-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python 3.11
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-
-      - name: Install runtime and PyInstaller dependencies
+      - name: Install dependencies & run tests
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt pyinstaller pillow
-
-      - name: Run full test suite before packaging
-        run: python -m unittest discover -s tests -v
-
-      - name: Build standalone QueueSense.exe
+          python -m unittest discover -s tests -v
+      - name: Build QueueSense.exe
         run: |
           pyinstaller --noconfirm --clean --distpath releases --workpath build_tmp desktop/QueueSense.spec
           Compress-Archive -Path releases/QueueSense.exe,README.md,LICENSE -DestinationPath releases/QueueSense-Windows-x64.zip -Force
-
-      - name: Verify built QueueSense.exe
+      - name: Verify QueueSense.exe
         shell: pwsh
         run: |
           $p = Start-Process -FilePath "releases/QueueSense.exe" -ArgumentList "--headless-smoke" -Wait -PassThru
           if ($p.ExitCode -ne 0) { exit $p.ExitCode }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-release
+          path: |
+            releases/QueueSense.exe
+            releases/QueueSense-Windows-x64.zip
 
+  build-macos:
+    name: Build macOS Universal/Apple Silicon (QueueSense-macOS.zip)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies & run tests
+        run: |
+          python3 -m pip install --upgrade pip
+          pip3 install -r requirements.txt pyinstaller pillow
+          python3 -m unittest discover -s tests -v
+      - name: Build macOS bundle
+        run: |
+          pyinstaller --noconfirm --clean --distpath releases --workpath build_tmp desktop/QueueSense.spec
+          ./releases/QueueSense --headless-smoke
+          zip -r releases/QueueSense-macOS.zip releases/QueueSense README.md LICENSE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-release
+          path: releases/QueueSense-macOS.zip
+
+  publish-release:
+    needs: [build-windows, build-macos]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
       - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            releases/QueueSense.exe
-            releases/QueueSense-Windows-x64.zip
+            artifacts/windows-release/QueueSense.exe
+            artifacts/windows-release/QueueSense-Windows-x64.zip
+            artifacts/macos-release/QueueSense-macOS.zip
           generate_release_notes: true

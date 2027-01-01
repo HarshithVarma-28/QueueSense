@@ -1,135 +1,183 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="obsidian">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>QueueSense Hub — Multi-Lane Command Center &amp; Retail ROI</title>
+  <title>QueueSense Hub — QueueSense Multi-Lane Command Center</title>
   <style>
     :root {
-      --bg: #070c18;
-      --surface: #111827;
-      --surface-2: #0b1220;
-      --border: #1e293b;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --teal: #14b8a6;
-      --blue: #0ea5e9;
-      --green: #22c55e;
-      --amber: #f97316;
-      --red: #ef4444;
+      --spring: cubic-bezier(0.22, 1, 0.36, 1);
+      --press: cubic-bezier(0.34, 1.56, 0.64, 1);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI Variable", "Segoe UI", Inter, sans-serif;
     }
-    * { box-sizing: border-box; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; background: radial-gradient(circle at top right, #0f293a 0%, var(--bg) 52%); color: var(--text); min-height: 100vh; }
-    .container { max-width: 1320px; margin: 0 auto; padding: 20px; display: flex; flex-direction: column; gap: 18px; }
+    html[data-theme="obsidian"] {
+      --bg: #090a12;
+      --stage: rgba(15, 17, 29, 0.72);
+      --glass: rgba(255, 255, 255, 0.038);
+      --glass-hover: rgba(255, 255, 255, 0.068);
+      --hairline: rgba(255, 255, 255, 0.088);
+      --hairline-strong: rgba(255, 255, 255, 0.17);
+      --text: #f5f6fb;
+      --muted: #848ca8;
+      --accent-1: #818cf8;
+      --accent-2: #c084fc;
+      --accent-3: #fb7185;
+      --mint: #34d399;
+      --apricot: #fbbf24;
+      --coral: #fb7185;
+    }
+    html[data-theme="porcelain"] {
+      --bg: #eceaf4;
+      --stage: rgba(255, 255, 255, 0.78);
+      --glass: rgba(255, 255, 255, 0.64);
+      --glass-hover: rgba(255, 255, 255, 0.92);
+      --hairline: rgba(15, 23, 42, 0.085);
+      --hairline-strong: rgba(15, 23, 42, 0.16);
+      --text: #121526;
+      --muted: #69718e;
+      --accent-1: #6366f1;
+      --accent-2: #a855f7;
+      --accent-3: #f43f5e;
+      --mint: #10b981;
+      --apricot: #d97706;
+      --coral: #e11d48;
+    }
+    * { box-sizing: border-box; font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body {
+      margin: 0; min-height: 100vh; color: var(--text); padding: 14px;
+      background:
+        radial-gradient(900px 600px at 8% 8%, rgba(129, 140, 248, 0.17), transparent 60%),
+        radial-gradient(760px 540px at 90% 15%, rgba(251, 113, 133, 0.12), transparent 58%),
+        radial-gradient(700px 520px at 55% 92%, rgba(52, 211, 153, 0.09), transparent 60%),
+        var(--bg);
+    }
+    .stage {
+      max-width: 1320px; margin: 0 auto;
+      background: var(--stage);
+      backdrop-filter: blur(26px) saturate(155%);
+      -webkit-backdrop-filter: blur(26px) saturate(155%);
+      border: 1px solid var(--hairline);
+      border-radius: 16px;
+      padding: 20px 24px;
+      display: flex; flex-direction: column; gap: 18px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.36);
+    }
     .topbar {
-      background: linear-gradient(115deg, #be123c 0%, #0f766e 58%, #14b8a6 100%);
-      border-radius: 16px; padding: 18px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;
-      box-shadow: 0 14px 30px rgba(0,0,0,0.35);
+      background: linear-gradient(125deg, rgba(129, 140, 248, 0.2), rgba(192, 132, 252, 0.14), rgba(251, 113, 133, 0.16));
+      border: 1px solid var(--hairline-strong);
+      border-radius: 15px; padding: 18px 22px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;
     }
-    .brand h1 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
-    .brand p { margin: 4px 0 0; font-size: 13px; opacity: 0.92; }
-    .top-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-    .pill { background: rgba(7,12,24,0.45); border: 1px solid rgba(255,255,255,0.22); padding: 7px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; color: #fff; text-decoration: none; cursor: pointer; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
-    .dot.paused { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
-
-    .banner-fastest {
-      background: linear-gradient(90deg, rgba(20,184,166,0.16), rgba(14,165,233,0.1));
-      border: 1px solid rgba(45,212,191,0.35);
-      border-radius: 14px; padding: 14px 20px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    .brand h1 { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.025em; }
+    .brand p { margin: 4px 0 0; font-size: 12.5px; color: var(--muted); }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      background: var(--glass); border: 1px solid var(--hairline); color: var(--text);
+      padding: 7px 13px; border-radius: 12px; font-size: 12px; font-weight: 700;
+      display: inline-flex; align-items: center; gap: 7px; text-decoration: none; cursor: pointer;
+      transition: all 0.18s var(--spring), transform 0.14s var(--press);
     }
-    .banner-fastest strong { color: #5eead4; font-size: 16px; }
-    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
-    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; }
-    .kpi-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
-    .kpi-value { font-size: 30px; font-weight: 800; margin-top: 6px; }
+    .pill:hover { background: var(--glass-hover); border-color: var(--hairline-strong); transform: translateY(-1px); }
+    .pill:active { transform: scale(0.97); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 9px var(--mint); }
+    .dot.paused { background: var(--apricot); box-shadow: 0 0 9px var(--apricot); }
 
-    .lanes-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
-    .lane-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 12px; transition: border-color 0.2s; }
-    .lane-card.is-fastest { border-color: rgba(34,197,94,0.65); box-shadow: 0 0 0 1px rgba(34,197,94,0.25); }
-    .lane-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-    .lane-title { font-size: 16px; font-weight: 800; }
-    .lane-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
-    .badge { padding: 5px 11px; border-radius: 999px; font-size: 11px; font-weight: 800; color: #fff; }
-    .FAST { background: var(--green); } .MODERATE { background: var(--amber); } .BUSY { background: var(--red); }
-    .wait-big { font-size: 34px; font-weight: 800; }
-    .mini-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .mini-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
-    .mini-val { font-size: 17px; font-weight: 800; margin-top: 3px; color: #e2e8f0; }
-    .btn-row { display: grid; grid-template-columns: 1fr 1fr 0.8fr; gap: 8px; }
-    button { border: none; border-radius: 9px; padding: 9px 10px; font-size: 12px; font-weight: 700; color: #fff; cursor: pointer; }
-    .btn-in { background: var(--blue); } .btn-out { background: #16a34a; } .btn-rst { background: #475569; }
-    .event-log { font-size: 11px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 8px; }
+    .ribbon {
+      background: linear-gradient(90deg, rgba(52, 211, 153, 0.12), rgba(129, 140, 248, 0.1));
+      border: 1px solid var(--hairline); border-radius: 14px; padding: 13px 18px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+    .card {
+      background: var(--glass); border: 1px solid var(--hairline); border-radius: 15px; padding: 16px 18px;
+      transition: border-color 0.2s var(--spring), background 0.2s var(--spring);
+    }
+    .lbl { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .val { font-size: 29px; font-weight: 800; letter-spacing: -0.02em; margin-top: 6px; }
+
+    .lanes-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+    .lane-card {
+      background: var(--glass); border: 1px solid var(--hairline); border-radius: 15px; padding: 17px;
+      display: flex; flex-direction: column; gap: 11px; transition: all 0.2s var(--spring);
+    }
+    .lane-card.is-fastest { border-color: rgba(52, 211, 153, 0.52); box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.18); }
+    .badge { padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; }
+    .FAST { background: rgba(52, 211, 153, 0.18); color: var(--mint); border: 1px solid rgba(52, 211, 153, 0.35); }
+    .MODERATE { background: rgba(251, 191, 36, 0.18); color: var(--apricot); border: 1px solid rgba(251, 191, 36, 0.35); }
+    .BUSY { background: rgba(251, 113, 133, 0.18); color: var(--coral); border: 1px solid rgba(251, 113, 133, 0.35); }
+
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr 0.75fr; gap: 8px; }
+    .btn {
+      border: 1px solid var(--hairline); border-radius: 11px; padding: 9px 10px;
+      font-size: 12px; font-weight: 700; color: var(--text); background: var(--glass); cursor: pointer;
+      transition: all 0.16s var(--spring), transform 0.14s var(--press);
+    }
+    .btn:hover { background: var(--glass-hover); border-color: var(--hairline-strong); transform: translateY(-1px); }
+    .btn:active { transform: scale(0.97); }
+    .btn-aura { background: linear-gradient(135deg, var(--accent-1), var(--accent-2)); color: #fff; border-color: rgba(255,255,255,0.2); }
+    .btn-mint { background: rgba(52, 211, 153, 0.18); border-color: rgba(52, 211, 153, 0.35); color: var(--mint); }
 
     .split { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; }
     @media (max-width: 960px) { .split { grid-template-columns: 1fr; } }
-    .alerts-list { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
-    .alert-item { border-radius: 10px; padding: 12px 14px; border: 1px solid var(--border); background: var(--surface-2); }
-    .alert-item.high { border-color: rgba(239,68,68,0.55); background: rgba(239,68,68,0.08); }
-    .alert-item.medium { border-color: rgba(249,115,22,0.55); background: rgba(249,115,22,0.08); }
     .roi-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
-    .field label { display: block; font-size: 11px; color: var(--muted); font-weight: 700; margin-bottom: 4px; }
-    .field input { width: 100%; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; color: var(--text); font-weight: 700; }
-    .roi-results { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
-    canvas { width: 100%; height: 220px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; margin-top: 10px; }
+    .roi-form input {
+      width: 100%; background: rgba(12, 14, 24, 0.45); color: var(--text);
+      border: 1px solid var(--hairline); border-radius: 10px; padding: 8px 10px; font-weight: 700;
+    }
+    html[data-theme="porcelain"] .roi-form input { background: rgba(255,255,255,0.85); }
+    canvas { width: 100%; height: 210px; background: rgba(0,0,0,0.2); border: 1px solid var(--hairline); border-radius: 12px; margin-top: 10px; }
   </style>
 </head>
 <body>
-<div class="container">
+<div class="stage">
   <header class="topbar">
     <div class="brand">
       <h1>QueueSense Multi-Lane Command Center</h1>
-      <p>Know Your Wait Before You Stand • Edge ESP32 Sensor Telemetry + Commercial Store Analytics</p>
+      <p>Know Your Wait Before You Stand! • Spatial Store Telemetry &amp; Retail ROI</p>
     </div>
-    <div class="top-actions">
-      <span class="pill"><span class="dot" id="ws-dot"></span><span id="ws-label">Live WebSocket</span></span>
+    <div class="actions">
+      <span class="pill"><span class="dot" id="ws-dot"></span><span id="ws-label">Live 1 Hz</span></span>
+      <a class="pill" href="/desktop">Desktop Studio ↗</a>
       <button class="pill" onclick="toggleSim()" id="sim-btn">Pause Traffic Sim</button>
-      <a class="pill" href="/kiosk" target="_blank">Open Customer Signage Kiosk ↗</a>
-      <a class="pill" href="/docs" target="_blank">REST API Docs ↗</a>
+      <a class="pill" href="/kiosk" target="_blank">Entrance Kiosk ↗</a>
+      <button class="pill" onclick="toggleTheme()" id="theme-btn">☾ Aura</button>
     </div>
   </header>
 
-  <section class="banner-fastest" id="fastest-banner">
-    <div>
-      <span class="kpi-label">Recommended Shopper Routing</span><br />
-      <strong id="fastest-text">Scanning lanes...</strong>
-    </div>
-    <div style="font-size:12px;color:#cbd5e1">Formula: <code>Estimated Wait = Queue Count × EWMA Avg Billing Time</code></div>
+  <section class="ribbon">
+    <div><span class="lbl">Recommended Routing</span><br><strong id="fastest-text" style="color:var(--mint);font-size:15px">Scanning lanes…</strong></div>
+    <div style="font-size:12px;color:var(--muted)">Wait = Queue Count × EWMA Avg Billing Speed</div>
   </section>
 
   <section class="kpi-grid">
-    <div class="card"><div class="kpi-label">Shoppers Waiting (All Lanes)</div><div class="kpi-value" id="kpi-waiting">0</div></div>
-    <div class="card"><div class="kpi-label">Store Average Wait</div><div class="kpi-value" id="kpi-avg-wait" style="color:var(--teal)">0.0 min</div></div>
-    <div class="card"><div class="kpi-label">Total Customers Served</div><div class="kpi-value" id="kpi-served">0</div></div>
-    <div class="card"><div class="kpi-label">SLA Compliance (&le;10 min)</div><div class="kpi-value" id="kpi-sla" style="color:var(--green)">100%</div></div>
+    <div class="card"><div class="lbl">Shoppers Waiting</div><div class="val" id="kpi-waiting">0</div></div>
+    <div class="card"><div class="lbl">Store Avg Wait</div><div class="val" id="kpi-avg-wait" style="color:var(--accent-1)">0.0m</div></div>
+    <div class="card"><div class="lbl">Total Served</div><div class="val" id="kpi-served">0</div></div>
+    <div class="card"><div class="lbl">SLA (&le;10 min)</div><div class="val" id="kpi-sla" style="color:var(--mint)">100%</div></div>
   </section>
 
   <section class="lanes-grid" id="lanes-grid"></section>
 
   <section class="split">
     <div class="card">
-      <div class="kpi-label">Real-Time Wait-Time Telemetry (Minutes per Counter)</div>
-      <canvas id="trendChart" width="680" height="220"></canvas>
-      <div style="margin-top:14px">
-        <div class="kpi-label">Store Manager Load-Balancing Alerts</div>
-        <div class="alerts-list" id="alerts-list"></div>
-      </div>
+      <div class="lbl">Real-Time Wait-Time Trajectory</div>
+      <canvas id="trendChart" width="680" height="210"></canvas>
+      <div style="margin-top:12px"><div class="lbl">Operational Alerts</div><div id="alerts-list" style="display:flex;flex-direction:column;gap:8px;margin-top:8px"></div></div>
     </div>
 
     <div class="card">
-      <div class="kpi-label">Business Owner ROI &amp; Payback Calculator</div>
-      <p style="font-size:12px;color:var(--muted);margin:6px 0 0">Estimate walkout recovery and hardware payback at ₹1,445 (~$17.20) per checkout lane.</p>
+      <div class="lbl">Business ROI &amp; Payback Calculator</div>
       <div class="roi-form">
-        <div class="field"><label>Checkout Lanes</label><input id="roi-lanes" type="number" value="4" min="1" onchange="calcRoi()"></div>
-        <div class="field"><label>Daily Customers</label><input id="roi-cust" type="number" value="600" min="10" onchange="calcRoi()"></div>
-        <div class="field"><label>Avg Basket (₹)</label><input id="roi-basket" type="number" value="450" min="10" onchange="calcRoi()"></div>
-        <div class="field"><label>Peak Walkout Rate (%)</label><input id="roi-walk" type="number" value="8" step="0.5" onchange="calcRoi()"></div>
+        <div><div class="lbl" style="margin-bottom:4px">Lanes</div><input id="roi-lanes" type="number" value="4" min="1" oninput="calcRoi()"></div>
+        <div><div class="lbl" style="margin-bottom:4px">Daily Customers</div><input id="roi-cust" type="number" value="600" min="10" oninput="calcRoi()"></div>
+        <div><div class="lbl" style="margin-bottom:4px">Avg Basket (₹)</div><input id="roi-basket" type="number" value="450" min="10" oninput="calcRoi()"></div>
+        <div><div class="lbl" style="margin-bottom:4px">Peak Walkout (%)</div><input id="roi-walk" type="number" value="8" step="0.5" oninput="calcRoi()"></div>
       </div>
-      <div class="roi-results">
-        <div class="mini-box"><div class="kpi-label">Total Hardware CapEx</div><div class="mini-val" id="roi-capex">₹5,780</div></div>
-        <div class="mini-box"><div class="kpi-label">Payback Period</div><div class="mini-val" id="roi-payback" style="color:var(--green)">— days</div></div>
-        <div class="mini-box"><div class="kpi-label">Monthly Recovered Rev</div><div class="mini-val" id="roi-monthly" style="color:var(--teal)">—</div></div>
-        <div class="mini-box"><div class="kpi-label">First-Year ROI</div><div class="mini-val" id="roi-pct" style="color:var(--blue)">—%</div></div>
+      <div class="kpi-grid" style="grid-template-columns:1fr 1fr;margin-top:12px">
+        <div class="card"><div class="lbl">Hardware CapEx</div><div class="val" id="roi-capex" style="font-size:21px">₹5,780</div></div>
+        <div class="card"><div class="lbl">Payback Period</div><div class="val" id="roi-payback" style="font-size:21px;color:var(--mint)">0.8 days</div></div>
+        <div class="card"><div class="lbl">Monthly Recovered</div><div class="val" id="roi-monthly" style="font-size:21px;color:var(--accent-1)">₹2,26,800</div></div>
+        <div class="card"><div class="lbl">First-Year ROI</div><div class="val" id="roi-pct" style="font-size:21px;color:var(--accent-3)">3,824%</div></div>
       </div>
     </div>
   </section>
@@ -137,64 +185,44 @@
 
 <script>
 const historyMap = {};
-const palette = { "LANE-01": "#38bdf8", "LANE-02": "#f97316", "LANE-03": "#22c55e", "LANE-04": "#a855f7" };
+const palette = { "LANE-01": "#818cf8", "LANE-02": "#fb7185", "LANE-03": "#34d399", "LANE-04": "#fbbf24" };
+
+function toggleTheme() {
+  const html = document.documentElement;
+  const next = html.getAttribute("data-theme") === "obsidian" ? "porcelain" : "obsidian";
+  html.setAttribute("data-theme", next);
+  document.getElementById("theme-btn").textContent = next === "obsidian" ? "☾ Aura" : "☀ Light";
+}
 
 function renderSnapshot(snap) {
   document.getElementById("kpi-waiting").textContent = snap.total_waiting;
-  document.getElementById("kpi-avg-wait").textContent = snap.store_avg_wait_min.toFixed(1) + " min";
+  document.getElementById("kpi-avg-wait").textContent = snap.store_avg_wait_min.toFixed(1) + "m";
   document.getElementById("kpi-served").textContent = snap.total_served;
   document.getElementById("kpi-sla").textContent = snap.sla_compliance_pct.toFixed(1) + "%";
-
-  const simBtn = document.getElementById("sim-btn");
-  simBtn.textContent = snap.simulator_running ? "Pause Traffic Sim" : "Resume Traffic Sim";
-
+  document.getElementById("sim-btn").textContent = snap.simulator_running ? "Pause Traffic Sim" : "Resume Traffic Sim";
   if (snap.fastest_lane_id) {
-    document.getElementById("fastest-text").textContent =
-      `FASTEST LANE: ${snap.fastest_lane_label} (${snap.fastest_lane_id}) — ${snap.fastest_wait_min.toFixed(1)} min wait`;
+    document.getElementById("fastest-text").textContent = `${snap.fastest_lane_label} (${snap.fastest_lane_id}) — ${snap.fastest_wait_min.toFixed(1)} min wait`;
   }
 
-  const grid = document.getElementById("lanes-grid");
-  grid.innerHTML = snap.lanes.map(l => {
-    const fastestTag = l.lane_id === snap.fastest_lane_id ? " • FASTEST" : "";
-    const cls = l.lane_id === snap.fastest_lane_id ? "lane-card is-fastest" : "lane-card";
-    const deskText = l.desk_busy ? `BUSY (${l.desk_distance_cm.toFixed(0)} cm)` : "FREE";
-    return `
-      <div class="${cls}">
-        <div class="lane-head">
-          <div>
-            <div class="lane-title">${l.lane_label}${fastestTag}</div>
-            <div class="lane-sub">${l.lane_id} • ${l.lane_type} • ${l.source}</div>
-          </div>
-          <span class="badge ${l.status_band}">${l.status_band}</span>
-        </div>
-        <div class="wait-big">${l.estimated_wait_min.toFixed(1)} <span style="font-size:15px;color:var(--muted);font-weight:600">mins</span></div>
-        <div class="mini-grid">
-          <div class="mini-box"><div class="kpi-label">In Line</div><div class="mini-val">${l.queue_count}</div></div>
-          <div class="mini-box"><div class="kpi-label">Avg Billing</div><div class="mini-val" style="color:var(--teal)">${l.avg_billing_min.toFixed(2)} m</div></div>
-          <div class="mini-box"><div class="kpi-label">HC-SR04 Desk</div><div class="mini-val" style="font-size:14px">${deskText}</div></div>
-          <div class="mini-box"><div class="kpi-label">Served</div><div class="mini-val">${l.total_served}</div></div>
-        </div>
-        <div class="btn-row">
-          <button class="btn-in" onclick="laneAction('${l.lane_id}','entry')">+1 Entry</button>
-          <button class="btn-out" onclick="laneAction('${l.lane_id}','exit')">-1 Exit</button>
-          <button class="btn-rst" onclick="laneAction('${l.lane_id}','reset')">Reset</button>
-        </div>
-        <div class="event-log">Last Event: ${l.last_event}</div>
+  document.getElementById("lanes-grid").innerHTML = snap.lanes.map(l => `
+    <div class="lane-card ${l.lane_id === snap.fastest_lane_id ? "is-fastest" : ""}">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+        <div><strong>${l.lane_label}</strong><div style="font-size:11.5px;color:var(--muted)">${l.lane_id} • ${l.source}</div></div>
+        <span class="badge ${l.status_band}">${l.status_band}</span>
       </div>
-    `;
-  }).join("");
+      <div class="val" style="font-size:32px">${l.estimated_wait_min.toFixed(1)} <span style="font-size:14px;color:var(--muted)">mins</span></div>
+      <div style="font-size:12px;color:var(--muted)">Line: <b>${l.queue_count}</b> • Avg: <b>${l.avg_billing_min.toFixed(2)}m</b> • Desk: <b>${l.desk_busy ? "BUSY" : "FREE"}</b> • Served: <b>${l.total_served}</b></div>
+      <div class="btn-row">
+        <button class="btn btn-aura" onclick="laneAction('${l.lane_id}','entry')">+1 Entry</button>
+        <button class="btn btn-mint" onclick="laneAction('${l.lane_id}','exit')">-1 Exit</button>
+        <button class="btn" onclick="laneAction('${l.lane_id}','reset')">Reset</button>
+      </div>
+    </div>
+  `).join("");
 
-  const alertsEl = document.getElementById("alerts-list");
-  if (!snap.alerts.length) {
-    alertsEl.innerHTML = `<div class="alert-item">All lanes balanced within target SLA (&le;10 mins).</div>`;
-  } else {
-    alertsEl.innerHTML = snap.alerts.map(a => `
-      <div class="alert-item ${a.severity}">
-        <strong style="font-size:13px">${a.title}</strong>
-        <div style="font-size:12px;color:#cbd5e1;margin-top:3px">${a.message}</div>
-      </div>
-    `).join("");
-  }
+  document.getElementById("alerts-list").innerHTML = snap.alerts.length
+    ? snap.alerts.map(a => `<div class="ribbon"><span><strong>${a.title}:</strong> ${a.message}</span></div>`).join("")
+    : `<div class="ribbon">All counters balanced within SLA (&le;10 mins).</div>`;
 
   for (const l of snap.lanes) {
     if (!historyMap[l.lane_id]) historyMap[l.lane_id] = [];
@@ -205,44 +233,26 @@ function renderSnapshot(snap) {
 }
 
 function drawChart() {
-  const canvas = document.getElementById("trendChart");
-  const ctx = canvas.getContext("2d");
-  const w = canvas.width, h = canvas.height;
-  ctx.clearRect(0, 0, w, h);
-
-  // Horizontal SLA reference lines (5m and 10m)
-  const maxY = 18;
-  const toY = val => h - 24 - (Math.min(val, maxY) / maxY) * (h - 42);
-  ctx.strokeStyle = "rgba(148,163,184,0.2)";
-  ctx.setLineDash([4, 4]);
-  [5, 10].forEach(mark => {
-    const y = toY(mark);
-    ctx.beginPath(); ctx.moveTo(32, y); ctx.lineTo(w - 12, y); ctx.stroke();
-    ctx.fillStyle = "#94a3b8"; ctx.font = "11px sans-serif"; ctx.fillText(mark + "m", 4, y + 4);
-  });
-  ctx.setLineDash([]);
-
+  const c = document.getElementById("trendChart");
+  const ctx = c.getContext("2d");
+  ctx.clearRect(0, 0, c.width, c.height);
+  const toY = val => c.height - 22 - (Math.min(val, 18) / 18) * (c.height - 38);
   Object.entries(historyMap).forEach(([lid, pts], idx) => {
     if (pts.length < 2) return;
-    ctx.strokeStyle = palette[lid] || ["#38bdf8","#f97316","#22c55e","#a855f7"][idx % 4];
+    ctx.strokeStyle = palette[lid] || ["#818cf8","#fb7185","#34d399","#fbbf24"][idx % 4];
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     pts.forEach((v, i) => {
-      const x = 36 + (i / 39) * (w - 52);
+      const x = 18 + (i / 39) * (c.width - 36);
       const y = toY(v);
-      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
     });
     ctx.stroke();
   });
 }
 
-async function laneAction(laneId, action) {
-  const r = await fetch(`/api/v1/lanes/${laneId}/${action}`, { method: "POST" });
-  renderSnapshot(await r.json());
-}
-async function toggleSim() {
-  await fetch("/api/v1/simulator/toggle", { method: "POST" });
-}
+async function laneAction(id, act) { renderSnapshot(await (await fetch(`/api/v1/lanes/${id}/${act}`, { method: "POST" })).json()); }
+async function toggleSim() { await fetch("/api/v1/simulator/toggle", { method: "POST" }); }
 async function calcRoi() {
   const payload = {
     num_lanes: Number(document.getElementById("roi-lanes").value) || 4,
@@ -250,29 +260,18 @@ async function calcRoi() {
     avg_basket_value_inr: Number(document.getElementById("roi-basket").value) || 450,
     peak_walkout_rate_pct: Number(document.getElementById("roi-walk").value) || 8
   };
-  const r = await fetch("/api/v1/analytics/roi", {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
-  });
-  const d = await r.json();
-  document.getElementById("roi-capex").textContent = `₹${d.total_hardware_capex_inr.toLocaleString()} ($${d.total_hardware_capex_usd})`;
+  const d = await (await fetch("/api/v1/analytics/roi", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) })).json();
+  document.getElementById("roi-capex").textContent = `₹${d.total_hardware_capex_inr.toLocaleString()}`;
   document.getElementById("roi-payback").textContent = `${d.payback_days} days`;
-  document.getElementById("roi-monthly").textContent = `₹${Math.round(d.monthly_recovered_revenue_inr).toLocaleString()}/mo`;
+  document.getElementById("roi-monthly").textContent = `₹${Math.round(d.monthly_recovered_revenue_inr).toLocaleString()}`;
   document.getElementById("roi-pct").textContent = `${d.first_year_roi_pct.toLocaleString()}%`;
 }
-
 function connectWs() {
   const proto = location.protocol === "https:" ? "wss" : "ws";
   const ws = new WebSocket(`${proto}://${location.host}/ws/live`);
-  ws.onopen = () => {
-    document.getElementById("ws-dot").classList.remove("paused");
-    document.getElementById("ws-label").textContent = "Live WebSocket (1 Hz)";
-  };
-  ws.onmessage = ev => renderSnapshot(JSON.parse(ev.data));
-  ws.onclose = () => {
-    document.getElementById("ws-dot").classList.add("paused");
-    document.getElementById("ws-label").textContent = "Reconnecting...";
-    setTimeout(connectWs, 1500);
-  };
+  ws.onopen = () => { document.getElementById("ws-dot").classList.remove("paused"); document.getElementById("ws-label").textContent = "Live 1 Hz"; };
+  ws.onmessage = e => renderSnapshot(JSON.parse(e.data));
+  ws.onclose = () => { document.getElementById("ws-dot").classList.add("paused"); document.getElementById("ws-label").textContent = "Reconnecting…"; setTimeout(connectWs, 1500); };
 }
 
 fetch("/api/v1/lanes").then(r => r.json()).then(renderSnapshot);

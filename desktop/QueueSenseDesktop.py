@@ -13,11 +13,19 @@ import urllib.request
 from pathlib import Path
 
 
+def get_log_dir() -> Path:
+    if sys.platform == "win32":
+        return Path(os.getenv("LOCALAPPDATA", Path.home())) / "QueueSense"
+    if sys.platform == "darwin":
+        return Path.home() / "Library" / "Logs" / "QueueSense"
+    return Path.home() / ".local" / "state" / "QueueSense"
+
+
 def configure_frozen_streams() -> None:
     """Ensure stdout/stderr exist in PyInstaller GUI builds (console=False) before imports."""
     if sys.stdout is not None and sys.stderr is not None:
         return
-    log_dir = Path(os.getenv("LOCALAPPDATA", Path.home())) / "QueueSense"
+    log_dir = get_log_dir()
     log_dir.mkdir(parents=True, exist_ok=True)
     log_file = open(log_dir / "desktop.log", "a", encoding="utf-8", buffering=1)
     if sys.stdout is None:

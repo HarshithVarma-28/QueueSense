@@ -5,20 +5,40 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>QueueSense Entrance Signage — Know Your Wait Before You Stand!</title>
   <style>
-    * { box-sizing: border-box; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-    body { margin: 0; background: #050811; color: #f8fafc; min-height: 100vh; padding: 28px; display: flex; flex-direction: column; gap: 24px; }
-    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1e293b; padding-bottom: 18px; }
-    .header h1 { margin: 0; font-size: 38px; font-weight: 900; letter-spacing: -0.02em; }
-    .header p { margin: 4px 0 0; font-size: 16px; color: #94a3b8; }
-    .hero-route { background: linear-gradient(120deg, #065f46, #0d9488); border-radius: 20px; padding: 26px 32px; display: flex; justify-content: space-between; align-items: center; }
-    .hero-route .big { font-size: 40px; font-weight: 900; }
-    .lanes { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; flex: 1; }
-    .lane { background: #111827; border: 2px solid #1e293b; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; justify-content: space-between; }
-    .lane.FAST { border-color: #22c55e; } .lane.MODERATE { border-color: #f97316; } .lane.BUSY { border-color: #ef4444; }
-    .pill { display: inline-block; padding: 8px 16px; border-radius: 999px; font-weight: 900; font-size: 14px; }
-    .pill.FAST { background: #22c55e; } .pill.MODERATE { background: #f97316; } .pill.BUSY { background: #ef4444; }
-    .mins { font-size: 64px; font-weight: 900; margin: 16px 0; }
-    .meta { font-size: 18px; color: #cbd5e1; }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI Variable", "Segoe UI", Inter, sans-serif; -webkit-font-smoothing: antialiased; }
+    body {
+      margin: 0; min-height: 100vh; color: #f5f6fb; padding: 24px; display: flex; flex-direction: column; gap: 20px;
+      background:
+        radial-gradient(900px 600px at 10% 10%, rgba(129, 140, 248, 0.2), transparent 60%),
+        radial-gradient(760px 540px at 90% 15%, rgba(251, 113, 133, 0.14), transparent 58%),
+        radial-gradient(700px 520px at 50% 95%, rgba(52, 211, 153, 0.12), transparent 60%),
+        #090a12;
+    }
+    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.09); padding-bottom: 16px; }
+    .header h1 { margin: 0; font-size: 34px; font-weight: 800; letter-spacing: -0.025em; }
+    .header p { margin: 4px 0 0; font-size: 15px; color: #949cb8; }
+    .hero-route {
+      background: linear-gradient(125deg, rgba(52, 211, 153, 0.22), rgba(129, 140, 248, 0.18));
+      border: 1px solid rgba(52, 211, 153, 0.42);
+      backdrop-filter: blur(24px);
+      border-radius: 16px; padding: 24px 30px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .hero-route .big { font-size: 36px; font-weight: 800; letter-spacing: -0.02em; }
+    .lanes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; flex: 1; }
+    .lane {
+      background: rgba(255, 255, 255, 0.04); backdrop-filter: blur(22px);
+      border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 16px; padding: 22px;
+      display: flex; flex-direction: column; justify-content: space-between; transition: transform 0.2s cubic-bezier(0.22,1,0.36,1);
+    }
+    .lane.FAST { border-color: rgba(52, 211, 153, 0.45); }
+    .lane.MODERATE { border-color: rgba(251, 191, 36, 0.45); }
+    .lane.BUSY { border-color: rgba(251, 113, 133, 0.45); }
+    .pill { display: inline-block; padding: 6px 14px; border-radius: 999px; font-weight: 800; font-size: 13px; }
+    .pill.FAST { background: rgba(52, 211, 153, 0.2); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.4); }
+    .pill.MODERATE { background: rgba(251, 191, 36, 0.2); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.4); }
+    .pill.BUSY { background: rgba(251, 113, 133, 0.2); color: #fb7185; border: 1px solid rgba(251, 113, 133, 0.4); }
+    .mins { font-size: 58px; font-weight: 800; margin: 14px 0; letter-spacing: -0.03em; }
+    .meta { font-size: 16px; color: #b6bdd6; }
   </style>
 </head>
 <body>
@@ -27,14 +47,14 @@
       <h1>QueueSense Live Lane Board</h1>
       <p>Know Your Wait Before You Stand! • Real-Time Checkout Guidance</p>
     </div>
-    <div id="clock" style="font-size:22px;font-weight:700;color:#2dd4bf"></div>
+    <div id="clock" style="font-size:20px;font-weight:700;color:#818cf8"></div>
   </div>
   <div class="hero-route">
     <div>
-      <div style="font-size:14px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.9">Fastest Lane Right Now</div>
-      <div class="big" id="best-lane">Loading...</div>
+      <div style="font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#34d399">Fastest Lane Right Now</div>
+      <div class="big" id="best-lane">Loading…</div>
     </div>
-    <div style="font-size:24px;font-weight:800" id="best-wait">—</div>
+    <div style="font-size:24px;font-weight:800;color:#34d399" id="best-wait">—</div>
   </div>
   <div class="lanes" id="kiosk-lanes"></div>
 <script>
@@ -44,10 +64,10 @@ function update(snap) {
   document.getElementById("kiosk-lanes").innerHTML = snap.lanes.map(l => `
     <div class="lane ${l.status_band}">
       <div style="display:flex;justify-content:space-between;align-items:center">
-        <strong style="font-size:22px">${l.lane_label}</strong>
+        <strong style="font-size:20px">${l.lane_label}</strong>
         <span class="pill ${l.status_band}">${l.status_band}</span>
       </div>
-      <div class="mins">${Math.round(l.estimated_wait_min)} <span style="font-size:22px;color:#94a3b8">min</span></div>
+      <div class="mins">${Math.round(l.estimated_wait_min)} <span style="font-size:20px;color:#848ca8">min</span></div>
       <div class="meta">${l.queue_count} in line • ${l.avg_billing_min.toFixed(1)} min/person</div>
     </div>
   `).join("");

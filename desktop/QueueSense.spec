@@ -1,4 +1,5 @@
 # -*- mode: python ; coding: utf-8 -*-
+import sys
 from pathlib import Path
 
 ROOT = Path(SPECPATH).resolve().parent
@@ -56,5 +57,5 @@ exe = EXE(
     runtime_tmpdir=None,
     console=False,
     disable_windowed_traceback=False,
-    icon=str(ROOT / "desktop" / "queuesense.ico"),
+    icon=str(ROOT / "desktop" / "queuesense.ico") if sys.platform == "win32" else None,
 )

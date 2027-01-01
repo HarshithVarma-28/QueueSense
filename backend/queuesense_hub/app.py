@@ -42,7 +42,12 @@ def default_db_path() -> str:
     if env_db:
         return env_db
     if getattr(sys, "frozen", False):
-        app_data = Path(os.getenv("LOCALAPPDATA", Path.home())) / "QueueSense"
+        if sys.platform == "win32":
+            app_data = Path(os.getenv("LOCALAPPDATA", Path.home())) / "QueueSense"
+        elif sys.platform == "darwin":
+            app_data = Path.home() / "Library" / "Application Support" / "QueueSense"
+        else:
+            app_data = Path.home() / ".local" / "share" / "QueueSense"
         app_data.mkdir(parents=True, exist_ok=True)
         return str(app_data / "queuesense_telemetry.db")
     return str(RESOURCE_ROOT / "queuesense_telemetry.db")
