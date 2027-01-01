@@ -1,0 +1,14 @@
+services:
+  queuesense-hub:
+    build: .
+    container_name: queuesense-hub
+    ports:
+      - "8000:8000"
+    volumes:
+      - queuesense_data:/data
+    environment:
+      - QUEUESENSE_DB_PATH=/data/queuesense_telemetry.db
+    restart: unless-stopped
+
+volumes:
+  queuesense_data:

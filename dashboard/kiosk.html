@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QueueSense Entrance Signage — Know Your Wait Before You Stand!</title>
+  <style>
+    * { box-sizing: border-box; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    body { margin: 0; background: #050811; color: #f8fafc; min-height: 100vh; padding: 28px; display: flex; flex-direction: column; gap: 24px; }
+    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1e293b; padding-bottom: 18px; }
+    .header h1 { margin: 0; font-size: 38px; font-weight: 900; letter-spacing: -0.02em; }
+    .header p { margin: 4px 0 0; font-size: 16px; color: #94a3b8; }
+    .hero-route { background: linear-gradient(120deg, #065f46, #0d9488); border-radius: 20px; padding: 26px 32px; display: flex; justify-content: space-between; align-items: center; }
+    .hero-route .big { font-size: 40px; font-weight: 900; }
+    .lanes { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; flex: 1; }
+    .lane { background: #111827; border: 2px solid #1e293b; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; justify-content: space-between; }
+    .lane.FAST { border-color: #22c55e; } .lane.MODERATE { border-color: #f97316; } .lane.BUSY { border-color: #ef4444; }
+    .pill { display: inline-block; padding: 8px 16px; border-radius: 999px; font-weight: 900; font-size: 14px; }
+    .pill.FAST { background: #22c55e; } .pill.MODERATE { background: #f97316; } .pill.BUSY { background: #ef4444; }
+    .mins { font-size: 64px; font-weight: 900; margin: 16px 0; }
+    .meta { font-size: 18px; color: #cbd5e1; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <h1>QueueSense Live Lane Board</h1>
+      <p>Know Your Wait Before You Stand! • Real-Time Checkout Guidance</p>
+    </div>
+    <div id="clock" style="font-size:22px;font-weight:700;color:#2dd4bf"></div>
+  </div>
+  <div class="hero-route">
+    <div>
+      <div style="font-size:14px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.9">Fastest Lane Right Now</div>
+      <div class="big" id="best-lane">Loading...</div>
+    </div>
+    <div style="font-size:24px;font-weight:800" id="best-wait">—</div>
+  </div>
+  <div class="lanes" id="kiosk-lanes"></div>
+<script>
+function update(snap) {
+  document.getElementById("best-lane").textContent = snap.fastest_lane_label || "All Clear";
+  document.getElementById("best-wait").textContent = Math.round(snap.fastest_wait_min) + " MIN WAIT";
+  document.getElementById("kiosk-lanes").innerHTML = snap.lanes.map(l => `
+    <div class="lane ${l.status_band}">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong style="font-size:22px">${l.lane_label}</strong>
+        <span class="pill ${l.status_band}">${l.status_band}</span>
+      </div>
+      <div class="mins">${Math.round(l.estimated_wait_min)} <span style="font-size:22px;color:#94a3b8">min</span></div>
+      <div class="meta">${l.queue_count} in line • ${l.avg_billing_min.toFixed(1)} min/person</div>
+    </div>
+  `).join("");
+}
+setInterval(() => { document.getElementById("clock").textContent = new Date().toLocaleTimeString(); }, 1000);
+const proto = location.protocol === "https:" ? "wss" : "ws";
+const ws = new WebSocket(`${proto}://${location.host}/ws/live`);
+ws.onmessage = e => update(JSON.parse(e.data));
+fetch("/api/v1/lanes").then(r => r.json()).then(update);
+</script>
+</body>
+</html>

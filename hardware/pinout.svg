@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 540" width="980" height="540" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="980" height="540" fill="#0b1120" rx="16"/>
+  <text x="490" y="38" text-anchor="middle" fill="#f8fafc" font-size="22" font-weight="700">QueueSense Hardware Wiring &amp; Safety Schematic (ESP32 DevKit V1)</text>
+  <text x="490" y="60" text-anchor="middle" fill="#94a3b8" font-size="13">Entry/Exit Dual IR Gates • HC-SR04 with 1kΩ / 2kΩ 5V→3.3V Divider • 0.96" I2C OLED • Traffic-Light LEDs</text>
+
+  <!-- ESP32 Center Block -->
+  <rect x="355" y="95" width="270" height="390" rx="14" fill="#131c31" stroke="#38bdf8" stroke-width="2.5"/>
+  <text x="490" y="128" text-anchor="middle" fill="#38bdf8" font-size="18" font-weight="700">ESP32 DevKit V1</text>
+  <text x="490" y="148" text-anchor="middle" fill="#94a3b8" font-size="12">Dual-Core Wi-Fi MCU (3.3V Logic)</text>
+
+  <!-- Left Pins on ESP32 -->
+  <g font-size="12" fill="#e2e8f0" font-weight="600">
+    <rect x="368" y="175" width="105" height="28" rx="6" fill="#1e293b" stroke="#f59e0b"/>
+    <text x="420" y="193" text-anchor="middle">3V3 / GND</text>
+    <rect x="368" y="220" width="105" height="28" rx="6" fill="#1e293b" stroke="#a855f7"/>
+    <text x="420" y="238" text-anchor="middle">GPIO 13 (D13)</text>
+    <rect x="368" y="265" width="105" height="28" rx="6" fill="#1e293b" stroke="#22c55e"/>
+    <text x="420" y="283" text-anchor="middle">GPIO 12 (D12)</text>
+    <rect x="368" y="330" width="105" height="28" rx="6" fill="#1e293b" stroke="#eab308"/>
+    <text x="420" y="348" text-anchor="middle">GPIO 26 (D26)</text>
+    <rect x="368" y="375" width="105" height="28" rx="6" fill="#1e293b" stroke="#ef4444"/>
+    <text x="420" y="393" text-anchor="middle">GPIO 25 (D25)</text>
+  </g>
+
+  <!-- Right Pins on ESP32 -->
+  <g font-size="12" fill="#e2e8f0" font-weight="600">
+    <rect x="507" y="175" width="105" height="28" rx="6" fill="#1e293b" stroke="#ef4444"/>
+    <text x="560" y="193" text-anchor="middle">VIN (+5V)</text>
+    <rect x="507" y="220" width="105" height="28" rx="6" fill="#1e293b" stroke="#3b82f6"/>
+    <text x="560" y="238" text-anchor="middle">GPIO 5 (TRIG)</text>
+    <rect x="507" y="265" width="105" height="28" rx="6" fill="#1e293b" stroke="#14b8a6"/>
+    <text x="560" y="283" text-anchor="middle">GPIO 18 (ECHO)</text>
+    <rect x="507" y="350" width="105" height="28" rx="6" fill="#1e293b" stroke="#fb923c"/>
+    <text x="560" y="368" text-anchor="middle">GPIO 22 (SCL)</text>
+    <rect x="507" y="395" width="105" height="28" rx="6" fill="#1e293b" stroke="#38bdf8"/>
+    <text x="560" y="413" text-anchor="middle">GPIO 21 (SDA)</text>
+  </g>
+
+  <!-- Left Modules -->
+  <rect x="40" y="155" width="245" height="145" rx="12" fill="#172033" stroke="#a855f7" stroke-width="2"/>
+  <text x="162" y="180" text-anchor="middle" fill="#e9d5ff" font-size="15" font-weight="700">Dual FC-51 IR Gates</text>
+  <text x="56" y="205" fill="#cbd5e1" font-size="12">• Entry IR (+1): VCC→3.3V, OUT→D13</text>
+  <text x="56" y="228" fill="#cbd5e1" font-size="12">• Exit IR (-1):  VCC→3.3V, OUT→D12</text>
+  <text x="56" y="251" fill="#94a3b8" font-size="11">• Tuned 15–20 cm, 35 cm spacing</text>
+  <text x="56" y="271" fill="#94a3b8" font-size="11">• 1.5s software anti-glitch cooldown</text>
+
+  <rect x="40" y="325" width="245" height="105" rx="12" fill="#172033" stroke="#eab308" stroke-width="2"/>
+  <text x="162" y="352" text-anchor="middle" fill="#fef08a" font-size="15" font-weight="700">Traffic-Light LEDs</text>
+  <text x="56" y="378" fill="#cbd5e1" font-size="12">• Yellow (6–10m): D26 → 220Ω → GND</text>
+  <text x="56" y="401" fill="#cbd5e1" font-size="12">• Red (&gt;10m):      D25 → 220Ω → GND</text>
+
+  <!-- Right Modules -->
+  <rect x="695" y="125" width="250" height="175" rx="12" fill="#172033" stroke="#14b8a6" stroke-width="2"/>
+  <text x="820" y="152" text-anchor="middle" fill="#99f6e4" font-size="15" font-weight="700">HC-SR04 Billing Timer</text>
+  <text x="710" y="177" fill="#cbd5e1" font-size="12">• VCC → VIN (+5V), GND → GND</text>
+  <text x="710" y="199" fill="#cbd5e1" font-size="12">• TRIG → GPIO 5</text>
+  <text x="710" y="221" fill="#fde68a" font-size="12" font-weight="700">• ECHO (5V) → 1kΩ → D18</text>
+  <text x="710" y="241" fill="#fde68a" font-size="12" font-weight="700">• D18 → 2kΩ → GND (3.33V safe!)</text>
+  <text x="710" y="265" fill="#94a3b8" font-size="11">• 3 steady samples ≤80 cm = BUSY</text>
+
+  <rect x="695" y="325" width="250" height="125" rx="12" fill="#172033" stroke="#38bdf8" stroke-width="2"/>
+  <text x="820" y="352" text-anchor="middle" fill="#bae6fd" font-size="15" font-weight="700">0.96" I2C OLED (0x3C)</text>
+  <text x="710" y="378" fill="#cbd5e1" font-size="12">• Pin 1 GND → Common GND</text>
+  <text x="710" y="398" fill="#cbd5e1" font-size="12">• Pin 2 VCC → 3.3V Rail</text>
+  <text x="710" y="418" fill="#cbd5e1" font-size="12">• Pin 3 SCL → D22 | Pin 4 SDA → D21</text>
+
+  <!-- Connecting Wires -->
+  <line x1="285" y1="234" x2="368" y2="234" stroke="#a855f7" stroke-width="2.5"/>
+  <line x1="285" y1="279" x2="368" y2="279" stroke="#22c55e" stroke-width="2.5"/>
+  <line x1="285" y1="344" x2="368" y2="344" stroke="#eab308" stroke-width="2.5"/>
+  <line x1="285" y1="389" x2="368" y2="389" stroke="#ef4444" stroke-width="2.5"/>
+
+  <line x1="612" y1="189" x2="695" y2="189" stroke="#ef4444" stroke-width="2.5"/>
+  <line x1="612" y1="234" x2="695" y2="234" stroke="#3b82f6" stroke-width="2.5"/>
+  <line x1="612" y1="279" x2="695" y2="279" stroke="#14b8a6" stroke-width="2.5"/>
+  <line x1="612" y1="364" x2="695" y2="364" stroke="#fb923c" stroke-width="2.5"/>
+  <line x1="612" y1="409" x2="695" y2="409" stroke="#38bdf8" stroke-width="2.5"/>
+
+  <text x="490" y="515" text-anchor="middle" fill="#64748b" font-size="12">Total Prototype BOM &lt; ₹2,000 (~$22 USD) • SoftAP: QueueSense-KLH-B08 (192.168.4.1)</text>
+</svg>

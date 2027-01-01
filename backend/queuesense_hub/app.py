@@ -1,0 +1,187 @@
+"""FastAPI application for QueueSense Multi-Lane Command Center & Customer Signage Hub."""
+
+from __future__ import annotations
+
+import asyncio
+import os
+from contextlib import asynccontextmanager, suppress
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+
+from .engine import calculate_business_roi
+from .models import DeskUpdateIn, LaneTelemetryIn, RoiAnalysis, RoiRequest, StoreSnapshot
+from .simulator import MultiLaneManager
+from .storage import TelemetryStore
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+DASHBOARD_DIR = REPO_ROOT / "dashboard"
+DEFAULT_DB = os.getenv("QUEUESENSE_DB_PATH", str(REPO_ROOT / "queuesense_telemetry.db"))
+
+
+class ConnectionHub:
+    """Manages active WebSocket clients subscribed to real-time lane broadcasts."""
+
+    def __init__(self) -> None:
+        self.clients: set[WebSocket] = set()
+
+    async def connect(self, ws: WebSocket) -> None:
+        await ws.accept()
+        self.clients.add(ws)
+
+    def disconnect(self, ws: WebSocket) -> None:
+        self.clients.discard(ws)
+
+    async def broadcast_json(self, payload: str) -> None:
+        stale: list[WebSocket] = []
+        for ws in list(self.clients):
+            try:
+                await ws.send_text(payload)
+            except Exception:
+                stale.append(ws)
+        for ws in stale:
+            self.clients.discard(ws)
+
+
+def create_app(db_path: str | Path | None = None, enable_background_loop: bool = True) -> FastAPI:
+    """Create and configure a QueueSense Hub FastAPI instance."""
+    manager = MultiLaneManager(rng_seed=42)
+    store = TelemetryStore(db_path or DEFAULT_DB)
+    ws_hub = ConnectionHub()
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI):
+        task: asyncio.Task | None = None
+        if enable_background_loop:
+            async def tick_loop() -> None:
+                tick_count = 0
+                while True:
+                    await asyncio.sleep(1.0)
+                    manager.step_simulation(1.0)
+                    snap = manager.build_snapshot()
+                    await ws_hub.broadcast_json(snap.model_dump_json())
+                    tick_count += 1
+                    if tick_count % 5 == 0:
+                        store.record_snapshot(snap.lanes)
+
+            task = asyncio.create_task(tick_loop())
+        try:
+            yield
+        finally:
+            if task is not None:
+                task.cancel()
+                with suppress(asyncio.CancelledError):
+                    await task
+
+    app = FastAPI(
+        title="QueueSense Hub API",
+        version="1.0.0",
+        description="Edge-to-cloud multi-lane queue telemetry, wait-time prediction, and retail ROI API.",
+        lifespan=lifespan,
+    )
+    app.state.manager = manager
+    app.state.store = store
+    app.state.ws_hub = ws_hub
+
+    if DASHBOARD_DIR.exists():
+        app.mount("/static", StaticFiles(directory=str(DASHBOARD_DIR)), name="static")
+
+    @app.get("/", include_in_schema=False)
+    async def serve_dashboard():
+        index_file = DASHBOARD_DIR / "index.html"
+        if index_file.exists():
+            return FileResponse(index_file)
+        return JSONResponse({"service": "QueueSense Hub", "docs": "/docs"})
+
+    @app.get("/kiosk", include_in_schema=False)
+    async def serve_kiosk():
+        kiosk_file = DASHBOARD_DIR / "kiosk.html"
+        if kiosk_file.exists():
+            return FileResponse(kiosk_file)
+        return FileResponse(DASHBOARD_DIR / "index.html")
+
+    @app.get("/health")
+    async def health() -> dict[str, object]:
+        return {
+            "status": "ok",
+            "service": "queuesense-hub",
+            "lanes_active": len(manager.lanes),
+            "simulator_running": manager.simulator_running,
+        }
+
+    @app.get("/api/v1/lanes", response_model=StoreSnapshot)
+    async def get_lanes() -> StoreSnapshot:
+        return manager.build_snapshot()
+
+    @app.post("/api/v1/telemetry", response_model=StoreSnapshot)
+    async def ingest_telemetry(pkt: LaneTelemetryIn) -> StoreSnapshot:
+        manager.ingest_hardware_telemetry(pkt)
+        snap = manager.build_snapshot()
+        store.record_snapshot(snap.lanes)
+        await ws_hub.broadcast_json(snap.model_dump_json())
+        return snap
+
+    @app.post("/api/v1/lanes/{lane_id}/entry", response_model=StoreSnapshot)
+    async def lane_entry(lane_id: str) -> StoreSnapshot:
+        manager.record_entry(lane_id, source="Hub UI")
+        snap = manager.build_snapshot()
+        await ws_hub.broadcast_json(snap.model_dump_json())
+        return snap
+
+    @app.post("/api/v1/lanes/{lane_id}/exit", response_model=StoreSnapshot)
+    async def lane_exit(lane_id: str) -> StoreSnapshot:
+        manager.record_exit(lane_id, source="Hub UI")
+        snap = manager.build_snapshot()
+        await ws_hub.broadcast_json(snap.model_dump_json())
+        return snap
+
+    @app.post("/api/v1/lanes/{lane_id}/desk", response_model=StoreSnapshot)
+    async def lane_desk(lane_id: str, body: DeskUpdateIn) -> StoreSnapshot:
+        if lane_id not in manager.lanes:
+            raise HTTPException(status_code=404, detail=f"Unknown lane {lane_id}")
+        manager.update_desk(lane_id, body)
+        snap = manager.build_snapshot()
+        await ws_hub.broadcast_json(snap.model_dump_json())
+        return snap
+
+    @app.post("/api/v1/lanes/{lane_id}/reset", response_model=StoreSnapshot)
+    async def lane_reset(lane_id: str) -> StoreSnapshot:
+        manager.reset_lane(lane_id)
+        snap = manager.build_snapshot()
+        await ws_hub.broadcast_json(snap.model_dump_json())
+        return snap
+
+    @app.post("/api/v1/simulator/toggle")
+    async def toggle_simulator() -> dict[str, bool]:
+        manager.simulator_running = not manager.simulator_running
+        snap = manager.build_snapshot()
+        await ws_hub.broadcast_json(snap.model_dump_json())
+        return {"simulator_running": manager.simulator_running}
+
+    @app.post("/api/v1/analytics/roi", response_model=RoiAnalysis)
+    async def compute_roi(req: RoiRequest) -> RoiAnalysis:
+        return calculate_business_roi(req)
+
+    @app.get("/api/v1/analytics/history")
+    async def get_history(limit: int = 80) -> dict[str, object]:
+        return {"items": store.fetch_recent_history(min(max(limit, 1), 500))}
+
+    @app.websocket("/ws/live")
+    async def websocket_live(ws: WebSocket) -> None:
+        await ws_hub.connect(ws)
+        try:
+            await ws.send_text(manager.build_snapshot().model_dump_json())
+            while True:
+                # Keep connection alive; ignore client pings or echo refresh
+                await ws.receive_text()
+        except WebSocketDisconnect:
+            ws_hub.disconnect(ws)
+        except Exception:
+            ws_hub.disconnect(ws)
+
+    return app
+
+
+app = create_app()
