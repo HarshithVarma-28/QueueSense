@@ -195,13 +195,28 @@ function toggleTheme() {
 }
 
 function renderSnapshot(snap) {
-  document.getElementById("kpi-waiting").textContent = snap.total_waiting;
-  document.getElementById("kpi-avg-wait").textContent = snap.store_avg_wait_min.toFixed(1) + "m";
-  document.getElementById("kpi-served").textContent = snap.total_served;
-  document.getElementById("kpi-sla").textContent = snap.sla_compliance_pct.toFixed(1) + "%";
-  document.getElementById("sim-btn").textContent = snap.simulator_running ? "Pause Traffic Sim" : "Resume Traffic Sim";
-  if (snap.fastest_lane_id) {
-    document.getElementById("fastest-text").textContent = `${snap.fastest_lane_label} (${snap.fastest_lane_id}) — ${snap.fastest_wait_min.toFixed(1)} min wait`;
+  const hasLanes = snap.lanes && snap.lanes.length > 0;
+  document.getElementById("kpi-waiting").textContent = hasLanes ? snap.total_waiting : "—";
+  document.getElementById("kpi-avg-wait").textContent = hasLanes ? (snap.store_avg_wait_min.toFixed(1) + "m") : "Standby";
+  document.getElementById("kpi-served").textContent = hasLanes ? snap.total_served : "—";
+  document.getElementById("kpi-sla").textContent = hasLanes ? (snap.sla_compliance_pct.toFixed(1) + "%") : "—";
+  document.getElementById("sim-btn").textContent = snap.simulator_running ? "Disable Traffic Sim" : "Enable Multi-Lane Sim";
+  document.getElementById("fastest-text").textContent = snap.fastest_lane_id
+    ? `${snap.fastest_lane_label} (${snap.fastest_lane_id}) — ${snap.fastest_wait_min.toFixed(1)} min wait`
+    : "Standby — Connect USB ESP32 Hardware (or enable Multi-Lane Sim)";
+
+  if (!hasLanes) {
+    document.getElementById("lanes-grid").innerHTML = `
+      <div class="card" style="grid-column:1/-1;text-align:center;padding:34px 20px">
+        <div class="lbl" style="margin-bottom:8px">Hardware Standby</div>
+        <h3 style="margin:0 0 8px">Waiting for QueueSense USB Connection</h3>
+        <p style="margin:0 auto 14px;max-width:520px;font-size:13px;color:var(--muted)">No simulated lanes are shown while USB is disconnected. Connect an ESP32 via USB in Desktop Studio or click Enable Multi-Lane Sim.</p>
+        <a class="pill" href="/desktop">Open USB Desktop Studio ↗</a>
+      </div>`;
+    document.getElementById("alerts-list").innerHTML = `<div class="ribbon">Awaiting connected counters.</div>`;
+    for (const k of Object.keys(historyMap)) delete historyMap[k];
+    drawChart();
+    return;
   }
 
   document.getElementById("lanes-grid").innerHTML = snap.lanes.map(l => `

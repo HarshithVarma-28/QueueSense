@@ -38,6 +38,12 @@ class TestQueueSenseHubAPI(unittest.TestCase):
         self.assertEqual(kiosk.status_code, 200)
         self.assertIn("Know Your Wait Before You Stand", kiosk.text)
 
+        # Default realistic state: standby with zero simulated lanes until USB connects
+        snap = self.client.get("/api/v1/lanes").json()
+        self.assertEqual(snap["active_mode"], "standby")
+        self.assertEqual(snap["lanes"], [])
+        self.assertFalse(snap["usb_connected"])
+
     def test_hardware_telemetry_ingest_and_persistence(self) -> None:
         payload = {
             "lane_id": "LANE-99",
@@ -79,7 +85,9 @@ class TestQueueSenseHubAPI(unittest.TestCase):
 
         r_toggle = self.client.post("/api/v1/simulator/toggle")
         self.assertEqual(r_toggle.status_code, 200)
-        self.assertFalse(r_toggle.json()["simulator_running"])
+        self.assertTrue(r_toggle.json()["simulator_running"])
+        r_toggle_off = self.client.post("/api/v1/simulator/toggle")
+        self.assertFalse(r_toggle_off.json()["simulator_running"])
 
     def test_roi_endpoint_and_websocket_stream(self) -> None:
         roi = self.client.post(

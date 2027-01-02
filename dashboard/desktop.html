@@ -588,12 +588,15 @@
           </div>
         </div>
 
-        <div class="notion-ribbon">
-          <strong>Plain-English Flow:</strong>
-          <span>① <b>Entry IR</b> adds <code>+1</code></span>•
-          <span>② <b>Ultrasonic Desk Timer</b> measures checkout pace</span>•
-          <span>③ <b>Exit IR</b> subtracts <code>-1</code></span>•
-          <span>④ <b>Wait = People × Avg Pace</b></span>
+        <div class="notion-ribbon" id="usb-verify-banner" style="justify-content:space-between">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <span class="badge MODERATE" id="verify-pill">STANDBY</span>
+            <strong id="verify-title">No USB Hardware Connected</strong>
+            <span id="verify-meta" style="color:var(--muted)">Plug in your QueueSense ESP32 via USB to verify port &amp; stream live telemetry.</span>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn" id="verify-port-btn" onclick="verifyUsbPort()" style="display:none">Verify Port</button>
+          </div>
         </div>
 
         <div class="grid-2">
@@ -633,12 +636,12 @@
           </div>
 
           <div class="glass-card" style="display:flex;flex-direction:column;gap:12px">
-            <div class="lbl">Tactile Hardware Controls (Over USB)</div>
+            <div class="lbl">Tactile Hardware Controls (Active When USB Verified)</div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px">
-              <button class="btn btn-aura" onclick="sendUsbCmd('ENTRY')">+1 Shopper Entry</button>
-              <button class="btn btn-mint" onclick="sendUsbCmd('EXIT')">-1 Shopper Exit</button>
-              <button class="btn" onclick="sendUsbCmd('DESK_TOGGLE')">Toggle Desk Sensor</button>
-              <button class="btn btn-coral" onclick="sendUsbCmd('RESET')">Reset Counter</button>
+              <button class="btn btn-aura usb-ctrl" onclick="sendUsbCmd('ENTRY')" disabled>+1 Shopper Entry</button>
+              <button class="btn btn-mint usb-ctrl" onclick="sendUsbCmd('EXIT')" disabled>-1 Shopper Exit</button>
+              <button class="btn usb-ctrl" onclick="sendUsbCmd('DESK_TOGGLE')" disabled>Toggle Desk Sensor</button>
+              <button class="btn btn-coral usb-ctrl" onclick="sendUsbCmd('RESET')" disabled>Reset Counter</button>
             </div>
 
             <div class="grid-2" style="grid-template-columns:1fr 1fr;gap:10px">
@@ -657,7 +660,7 @@
                   <div style="display:flex;gap:8px;align-items:center">
                     <input type="range" id="cal-slider" min="0.5" max="5.0" step="0.25" value="2.0" style="flex:1"
                            oninput="document.getElementById('cal-val').textContent=Number(this.value).toFixed(2)+' min/person'">
-                    <button class="btn btn-aura" onclick="sendUsbCmd('SET_AVG:'+document.getElementById('cal-slider').value)">Apply</button>
+                    <button class="btn btn-aura usb-ctrl" onclick="sendUsbCmd('SET_AVG:'+document.getElementById('cal-slider').value)" disabled>Apply</button>
                   </div>
                 </div>
                 <div class="lbl">Live USB Serial Console (115200 Baud)</div>
@@ -949,18 +952,78 @@ document.addEventListener("keydown", e => {
 /* Data & Live Telemetry */
 function renderUsb(u) {
   const live = u.connected;
-  document.getElementById("side-dot").classList.toggle("live", live);
-  document.getElementById("top-dot").classList.toggle("live", live);
-  document.getElementById("side-title").textContent = live ? (u.mode === "virtual" ? "Virtual USB Live" : u.port) : "USB Ready";
-  document.getElementById("side-sub").textContent = live ? `115200 baud • v${u.firmware_version}` : (u.last_error || "Plug in ESP32 or click Virtual Demo");
-  document.getElementById("top-usb-label").textContent = live ? (u.mode === "virtual" ? "Virtual ESP32" : u.port) : "USB Device";
+  const isReady = u.connected && (u.verified || u.mode === "virtual");
+  document.getElementById("side-dot").classList.toggle("live", isReady);
+  document.getElementById("top-dot").classList.toggle("live", isReady);
+
+  const sideTitle = document.getElementById("side-title");
+  const sideSub = document.getElementById("side-sub");
+  const topLabel = document.getElementById("top-usb-label");
+
+  if (!live) {
+    sideTitle.textContent = "USB Standby";
+    sideSub.textContent = u.last_error || "Plug in ESP32 USB to activate";
+    topLabel.textContent = "USB Standby";
+  } else if (u.mode === "virtual") {
+    sideTitle.textContent = "Virtual USB Demo";
+    sideSub.textContent = `Simulated ESP32 • v${u.firmware_version}`;
+    topLabel.textContent = "Virtual USB";
+  } else if (u.verified) {
+    sideTitle.textContent = `✓ ${u.port} Verified`;
+    sideSub.textContent = `${u.device_chip || "ESP32"} • ${u.baudrate} baud`;
+    topLabel.textContent = `✓ ${u.port}`;
+  } else {
+    sideTitle.textContent = `${u.port} (${u.verification_state})`;
+    sideSub.textContent = u.device_chip || "Checking QueueSense handshake…";
+    topLabel.textContent = `${u.port} (?)`;
+  }
+
+  // Verification banner
+  const vPill = document.getElementById("verify-pill");
+  const vTitle = document.getElementById("verify-title");
+  const vMeta = document.getElementById("verify-meta");
+  const vBtn = document.getElementById("verify-port-btn");
+  if (!live) {
+    vPill.textContent = "STANDBY";
+    vPill.className = "badge MODERATE";
+    vTitle.textContent = "No USB Hardware Connected";
+    vMeta.textContent = "Connect your QueueSense ESP32 via USB (auto-detected) or click Try Virtual USB Demo.";
+    vBtn.style.display = "none";
+  } else if (u.mode === "virtual") {
+    vPill.textContent = "VIRTUAL DEMO";
+    vPill.className = "badge FAST";
+    vTitle.textContent = "Virtual USB ESP32 Connected";
+    vMeta.textContent = "Simulated USB hardware active — Hub & Customer Signage are reacting live.";
+    vBtn.style.display = "none";
+  } else if (u.verified) {
+    vPill.textContent = "VERIFIED";
+    vPill.className = "badge FAST";
+    vTitle.textContent = `Verified QueueSense ESP32 on ${u.port}`;
+    vMeta.textContent = `${u.device_chip || "USB-UART"} ${u.vid_pid ? "(" + u.vid_pid + ")" : ""} • ${u.baudrate} baud • Firmware v${u.firmware_version}${u.last_packet_at ? " • Last packet " + u.last_packet_at : ""}`;
+    vBtn.style.display = "inline-flex";
+  } else {
+    vPill.textContent = u.verification_state === "verifying" ? "VERIFYING" : "UNVERIFIED";
+    vPill.className = "badge " + (u.verification_state === "verifying" ? "MODERATE" : "BUSY");
+    vTitle.textContent = `${u.port} Connected — ${u.verification_state === "verifying" ? "Verifying Handshake…" : "Not Verified as QueueSense"}`;
+    vMeta.textContent = u.verification_detail;
+    vBtn.style.display = "inline-flex";
+  }
+
+  document.querySelectorAll(".usb-ctrl").forEach(btn => {
+    btn.disabled = !isReady;
+    btn.style.opacity = isReady ? "1" : "0.42";
+    btn.style.cursor = isReady ? "pointer" : "not-allowed";
+  });
 
   const sel = document.getElementById("com-select");
   const prev = sel.value;
   sel.innerHTML = u.available_ports.length
-    ? u.available_ports.map(p => `<option value="${p.device}">${p.device} — ${p.description}${p.is_esp32_likely ? " ★" : ""}</option>`).join("")
-    : `<option value="">No physical COM ports detected</option>`;
+    ? u.available_ports.map(p => `<option value="${p.device}">${p.device} — ${p.description}${p.vid_pid ? " [" + p.vid_pid + "]" : ""}${p.is_esp32_likely ? " ★" : ""}</option>`).join("")
+    : `<option value="">No physical USB COM ports detected</option>`;
   if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
+
+  const oledFrame = document.querySelector(".oled-frame");
+  oledFrame.style.opacity = isReady ? "1" : "0.45";
 
   const t = u.device_telemetry || {};
   const count = Number(t.queue_count ?? 0);
@@ -968,26 +1031,43 @@ function renderUsb(u) {
   const wait = Number(t.estimated_wait_min ?? (count * avg));
   const band = t.status_band || (wait <= 5 ? "FAST" : (wait <= 10 ? "MODERATE" : "BUSY"));
   const deskBusy = Boolean(t.desk_busy);
-  const dist = Number(t.desk_distance_cm ?? 180);
+  const dist = Number(t.desk_distance_cm ?? 0);
 
-  document.getElementById("oled-top").textContent = `QUEUESENSE  ${t.lane_label || "KLH B08"}`;
-  document.getElementById("oled-wait").textContent = `WAIT: ${Math.round(wait)}M`;
-  document.getElementById("oled-line").textContent = `IN LINE: ${count} [${band === "MODERATE" ? "MOD" : band}]`;
-  document.getElementById("oled-avg").textContent = `AVG:${avg.toFixed(1)}M DESK:${deskBusy ? "BUSY" : "FREE"}`;
+  if (!isReady) {
+    document.getElementById("oled-top").textContent = live ? `PORT ${u.port} • VERIFYING` : "QUEUESENSE • STANDBY";
+    document.getElementById("oled-wait").textContent = live ? "WAIT: --" : "NO USB";
+    document.getElementById("oled-line").textContent = live ? "HANDSHAKE PENDING" : "PLUG IN ESP32 USB";
+    document.getElementById("oled-avg").textContent = "TWIN OFFLINE";
+    const badge = document.getElementById("twin-band");
+    badge.textContent = live ? "CHECKING" : "STANDBY";
+    badge.className = "badge MODERATE";
+    document.getElementById("led-fast").className = "aura-led FAST";
+    document.getElementById("led-mod").className = "aura-led MODERATE";
+    document.getElementById("led-busy").className = "aura-led BUSY";
+    document.getElementById("us-bar").style.width = "0%";
+    document.getElementById("us-dist-label").textContent = "OFFLINE — Awaiting verified USB";
+    document.getElementById("twin-served").textContent = "—";
+    document.getElementById("twin-event").textContent = u.verification_detail || "Awaiting USB connection";
+  } else {
+    document.getElementById("oled-top").textContent = `QUEUESENSE  ${t.lane_label || "KLH B08"}`;
+    document.getElementById("oled-wait").textContent = `WAIT: ${Math.round(wait)}M`;
+    document.getElementById("oled-line").textContent = `IN LINE: ${count} [${band === "MODERATE" ? "MOD" : band}]`;
+    document.getElementById("oled-avg").textContent = `AVG:${avg.toFixed(1)}M DESK:${deskBusy ? "BUSY" : "FREE"}`;
 
-  const badge = document.getElementById("twin-band");
-  badge.textContent = band;
-  badge.className = "badge " + band;
+    const badge = document.getElementById("twin-band");
+    badge.textContent = band;
+    badge.className = "badge " + band;
 
-  document.getElementById("led-fast").className = "aura-led FAST" + (band === "FAST" ? " lit" : "");
-  document.getElementById("led-mod").className = "aura-led MODERATE" + (band === "MODERATE" ? " lit" : "");
-  document.getElementById("led-busy").className = "aura-led BUSY" + (band === "BUSY" ? " lit" : "");
+    document.getElementById("led-fast").className = "aura-led FAST" + (band === "FAST" ? " lit" : "");
+    document.getElementById("led-mod").className = "aura-led MODERATE" + (band === "MODERATE" ? " lit" : "");
+    document.getElementById("led-busy").className = "aura-led BUSY" + (band === "BUSY" ? " lit" : "");
 
-  const clamped = Math.min(120, Math.max(0, dist));
-  document.getElementById("us-bar").style.width = `${(clamped / 120) * 100}%`;
-  document.getElementById("us-dist-label").textContent = `${dist.toFixed(0)} cm • ${deskBusy ? "BUSY (Timing)" : "FREE"}`;
-  document.getElementById("twin-served").textContent = t.total_served ?? 0;
-  document.getElementById("twin-event").textContent = t.last_event || "Ready";
+    const clamped = Math.min(120, Math.max(0, dist));
+    document.getElementById("us-bar").style.width = `${(clamped / 120) * 100}%`;
+    document.getElementById("us-dist-label").textContent = `${dist.toFixed(0)} cm • ${deskBusy ? "BUSY (Timing)" : "FREE"}`;
+    document.getElementById("twin-served").textContent = t.total_served ?? 0;
+    document.getElementById("twin-event").textContent = t.last_event || "Ready";
+  }
 
   const consoleEl = document.getElementById("serial-console");
   if (u.serial_logs && u.serial_logs.length) {
@@ -997,14 +1077,34 @@ function renderUsb(u) {
 }
 
 function renderHub(snap) {
-  document.getElementById("hub-waiting").textContent = snap.total_waiting;
-  document.getElementById("hub-avg").textContent = snap.store_avg_wait_min.toFixed(1) + "m";
-  document.getElementById("hub-served").textContent = snap.total_served;
-  document.getElementById("hub-sla").textContent = snap.sla_compliance_pct.toFixed(1) + "%";
-  document.getElementById("hub-sim-btn").textContent = snap.simulator_running ? "Pause Traffic Sim" : "Resume Traffic Sim";
+  const hasLanes = snap.lanes && snap.lanes.length > 0;
+  document.getElementById("hub-waiting").textContent = hasLanes ? snap.total_waiting : "—";
+  document.getElementById("hub-avg").textContent = hasLanes ? (snap.store_avg_wait_min.toFixed(1) + "m") : "Standby";
+  document.getElementById("hub-served").textContent = hasLanes ? snap.total_served : "—";
+  document.getElementById("hub-sla").textContent = hasLanes ? (snap.sla_compliance_pct.toFixed(1) + "%") : "—";
+  document.getElementById("hub-sim-btn").textContent = snap.simulator_running ? "Disable Traffic Sim" : "Enable Multi-Lane Sim";
   document.getElementById("hub-fastest").textContent = snap.fastest_lane_label
     ? `${snap.fastest_lane_label} (${snap.fastest_lane_id}) — ${snap.fastest_wait_min.toFixed(1)} mins`
-    : "All clear";
+    : "Standby — Connect a verified QueueSense USB device to activate live lane routing.";
+
+  if (!hasLanes) {
+    document.getElementById("hub-lanes").innerHTML = `
+      <div class="glass-card" style="grid-column:1/-1;text-align:center;padding:34px 20px">
+        <div class="lbl" style="margin-bottom:8px">Multi-Lane Hub In Standby Mode</div>
+        <h3 style="margin:0 0 8px;font-size:19px">Waiting for QueueSense USB Hardware Connection</h3>
+        <p style="margin:0 auto 16px;max-width:520px;font-size:13px;color:var(--muted)">
+          No fake counters are shown while hardware is disconnected. Plug in your ESP32 over USB (auto-verified), or launch Virtual USB / Multi-Lane Sim to preview.
+        </p>
+        <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap">
+          <button class="btn btn-aura" onclick="switchView('usb')">Go to USB Bridge</button>
+          <button class="btn btn-mint" onclick="connectVirtualUsb()">Try Virtual USB Demo</button>
+        </div>
+      </div>`;
+    document.getElementById("hub-alerts").innerHTML = `<div class="notion-ribbon">No active counters — connect USB hardware to monitor SLA alerts.</div>`;
+    for (const k of Object.keys(chartHist)) delete chartHist[k];
+    drawHubChart();
+    return;
+  }
 
   document.getElementById("hub-lanes").innerHTML = snap.lanes.map(l => `
     <div class="lane-tile ${l.lane_id === snap.fastest_lane_id ? "fastest" : ""}">
@@ -1013,7 +1113,7 @@ function renderHub(snap) {
         <span class="badge ${l.status_band}">${l.status_band}</span>
       </div>
       <div class="metric-val" style="font-size:27px">${l.estimated_wait_min.toFixed(1)} <span style="font-size:13px;color:var(--muted)">mins</span></div>
-      <div style="font-size:12px;color:var(--muted)">Line: <b>${l.queue_count}</b> • Pace: <b>${l.avg_billing_min.toFixed(2)}m</b> • ${l.source}</div>
+      <div style="font-size:12px;color:var(--muted)">Line: <b>${l.queue_count}</b> • Pace: <b>${l.avg_billing_min.toFixed(2)}m</b> • ${l.source}${snap.usb_port ? " (" + snap.usb_port + ")" : ""}</div>
       <div style="display:grid;grid-template-columns:1fr 1fr 0.7fr;gap:6px">
         <button class="btn btn-aura" onclick="laneAct('${l.lane_id}','entry')">+1</button>
         <button class="btn btn-mint" onclick="laneAct('${l.lane_id}','exit')">-1</button>
@@ -1024,7 +1124,7 @@ function renderHub(snap) {
 
   document.getElementById("hub-alerts").innerHTML = snap.alerts.length
     ? snap.alerts.map(a => `<div class="notion-ribbon"><strong>${a.title}:</strong> ${a.message}</div>`).join("")
-    : `<div class="notion-ribbon">All counters balanced within SLA (&le;10 mins).</div>`;
+    : `<div class="notion-ribbon">All connected counters balanced within SLA (&le;10 mins).</div>`;
 
   for (const l of snap.lanes) {
     if (!chartHist[l.lane_id]) chartHist[l.lane_id] = [];
@@ -1053,6 +1153,7 @@ function drawHubChart() {
   });
 }
 
+async function verifyUsbPort() { renderUsb(await (await fetch("/api/v1/usb/verify", { method: "POST" })).json()); }
 async function refreshUsb() { renderUsb(await (await fetch("/api/v1/usb/status")).json()); }
 async function connectSelectedUsb() {
   const port = document.getElementById("com-select").value;

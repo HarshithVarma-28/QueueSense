@@ -60,4 +60,5 @@ exe = EXE(
     console=False,
     disable_windowed_traceback=False,
     icon=str(ROOT / "desktop" / "queuesense.ico") if sys.platform == "win32" else None,
+    version=str(ROOT / "desktop" / "version_info.txt") if sys.platform == "win32" else None,
 )

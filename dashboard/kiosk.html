@@ -59,6 +59,19 @@
   <div class="lanes" id="kiosk-lanes"></div>
 <script>
 function update(snap) {
+  const hasLanes = snap.lanes && snap.lanes.length > 0;
+  if (!hasLanes) {
+    document.getElementById("best-lane").textContent = "Awaiting USB Sensor Connection";
+    document.getElementById("best-wait").textContent = "STANDBY";
+    document.getElementById("kiosk-lanes").innerHTML = `
+      <div class="lane" style="grid-column:1/-1;align-items:center;justify-content:center;text-align:center;min-height:240px">
+        <strong style="font-size:24px">QueueSense Signage Ready</strong>
+        <p style="color:#949cb8;font-size:15px;max-width:520px;margin:10px 0 0">
+          Connect a verified QueueSense ESP32 counter via USB to display live wait times and fastest-lane routing.
+        </p>
+      </div>`;
+    return;
+  }
   document.getElementById("best-lane").textContent = snap.fastest_lane_label || "All Clear";
   document.getElementById("best-wait").textContent = Math.round(snap.fastest_wait_min) + " MIN WAIT";
   document.getElementById("kiosk-lanes").innerHTML = snap.lanes.map(l => `

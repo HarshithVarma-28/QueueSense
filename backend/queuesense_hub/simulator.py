@@ -1,4 +1,4 @@
-"""Multi-lane store state manager and realistic Poisson checkout physics simulator."""
+"""Multi-lane store state manager, USB-gated standby mode, and optional Poisson traffic simulator."""
 
 from __future__ import annotations
 
@@ -16,25 +16,28 @@ from .models import DeskUpdateIn, LaneState, LaneTelemetryIn, StoreSnapshot
 
 
 class MultiLaneManager:
-    """Maintains live state across N checkout lanes and supports hardware + simulated updates."""
+    """Maintains live state across checkout lanes; reacts to USB hardware or explicit simulator."""
 
     def __init__(self, rng_seed: int | None = None) -> None:
         self._rng = random.Random(rng_seed)
-        self.simulator_running: bool = True
+        # Realistic default: wait for real USB hardware connection before showing live traffic
+        self.simulator_running: bool = False
+        self.usb_connected: bool = False
+        self.usb_verified: bool = False
+        self.usb_port: str | None = None
+        self.usb_mode: str = "disconnected"
         self._total_samples: int = 0
         self._sla_ok_samples: int = 0
-        self.lanes: dict[str, LaneState] = self._default_lanes()
-        # Track remaining service seconds per simulated lane
-        self._sim_service_remaining: dict[str, float] = {lid: 0.0 for lid in self.lanes}
-        self._sim_service_duration: dict[str, float] = {lid: 0.0 for lid in self.lanes}
+        self.lanes: dict[str, LaneState] = {}
+        self._sim_service_remaining: dict[str, float] = {}
+        self._sim_service_duration: dict[str, float] = {}
 
     @staticmethod
-    def _default_lanes() -> dict[str, LaneState]:
+    def _default_sim_lanes() -> dict[str, LaneState]:
         presets = [
-            ("LANE-01", "Counter 01 • Express", "Express (≤10 Items)", 2, 1.1, 18),
-            ("LANE-02", "Counter 02 • Standard", "Full Basket / Trolley", 4, 2.0, 13),
-            ("LANE-03", "Counter 03 • Canteen", "Quick Meals & Beverages", 1, 0.9, 27),
-            ("LANE-04", "Counter 04 • Bulk Cart", "Family / Monthly Carts", 5, 2.4, 9),
+            ("LANE-02", "Counter 02 • Standard", "Full Basket / Trolley", 3, 2.0, 12),
+            ("LANE-03", "Counter 03 • Express", "Express (≤10 Items)", 1, 1.0, 24),
+            ("LANE-04", "Counter 04 • Bulk Cart", "Family / Monthly Carts", 4, 2.3, 8),
         ]
         result: dict[str, LaneState] = {}
         for lid, label, ltype, count, avg, served in presets:
@@ -51,9 +54,34 @@ class MultiLaneManager:
                 desk_distance_cm=42.0 if count > 0 else 185.0,
                 total_served=served,
                 source="simulator",
-                last_event="Baseline ready",
+                last_event="Simulator counter active",
             )
         return result
+
+    def set_usb_link(self, *, connected: bool, verified: bool, port: str | None, mode: str) -> None:
+        self.usb_connected = connected
+        self.usb_verified = verified
+        self.usb_port = port
+        self.usb_mode = mode
+
+    def remove_usb_lanes(self) -> None:
+        """Clear hardware USB lanes when USB cable is disconnected."""
+        for lid in [k for k, lane in self.lanes.items() if lane.source == "esp32-hardware"]:
+            del self.lanes[lid]
+
+    def set_simulator_enabled(self, enabled: bool) -> None:
+        self.simulator_running = enabled
+        if enabled:
+            for lid, lane in self._default_sim_lanes().items():
+                if lid not in self.lanes:
+                    self.lanes[lid] = lane
+                    self._sim_service_remaining[lid] = 0.0
+                    self._sim_service_duration[lid] = 0.0
+        else:
+            for lid in [k for k, lane in self.lanes.items() if lane.source == "simulator"]:
+                del self.lanes[lid]
+                self._sim_service_remaining.pop(lid, None)
+                self._sim_service_duration.pop(lid, None)
 
     def _refresh_derived(self, lane: LaneState) -> None:
         lane.estimated_wait_min = compute_wait_minutes(lane.queue_count, lane.avg_billing_min)
@@ -66,13 +94,13 @@ class MultiLaneManager:
             lane.sla_breaches += 1
 
     def ingest_hardware_telemetry(self, pkt: LaneTelemetryIn) -> LaneState:
-        """Upsert live state from an ESP32 QueueSense node."""
+        """Upsert live state from a physical or virtual ESP32 QueueSense node."""
         existing = self.lanes.get(pkt.lane_id)
         wait = compute_wait_minutes(pkt.queue_count, pkt.avg_billing_min)
         lane = LaneState(
             lane_id=pkt.lane_id,
             lane_label=pkt.lane_label or (existing.lane_label if existing else pkt.lane_id),
-            lane_type=existing.lane_type if existing else "ESP32 Hardware Node",
+            lane_type=existing.lane_type if existing else "ESP32 USB Hardware Node",
             queue_count=pkt.queue_count,
             avg_billing_min=round(pkt.avg_billing_min, 2),
             estimated_wait_min=wait,
@@ -134,20 +162,17 @@ class MultiLaneManager:
         return lane
 
     def step_simulation(self, dt_sec: float = 1.0) -> None:
-        """Advance multi-lane store physics by dt_sec using shopper routing + service variance."""
+        """Advance optional simulated store counters when simulator_running is explicitly enabled."""
         if not self.simulator_running:
             return
 
-        # 1. Process ongoing checkouts at each desk
         for lid, lane in self.lanes.items():
             if lane.source == "esp32-hardware":
                 continue
 
             if lane.queue_count > 0 and self._sim_service_remaining.get(lid, 0.0) <= 0.0:
-                # Start serving next shopper at desk with realistic +/-30% variance
                 base_sec = lane.avg_billing_min * 60.0
                 actual_sec = max(12.0, base_sec * self._rng.uniform(0.7, 1.35))
-                # Speed up simulation clock 8x so live web demo visibly evolves every few seconds
                 self._sim_service_duration[lid] = actual_sec
                 self._sim_service_remaining[lid] = actual_sec / 8.0
                 lane.desk_busy = True
@@ -158,7 +183,6 @@ class MultiLaneManager:
             elif self._sim_service_remaining.get(lid, 0.0) > 0.0:
                 self._sim_service_remaining[lid] -= dt_sec
                 if self._sim_service_remaining[lid] <= 0.0:
-                    # Finish checkout: update EWMA billing speed and decrement queue
                     service_sec = self._sim_service_duration[lid]
                     lane.avg_billing_min = update_ewma_billing_speed(
                         lane.avg_billing_min, service_sec
@@ -171,14 +195,10 @@ class MultiLaneManager:
                     lane.last_event = f"Completed checkout ({service_sec:.0f}s)"
                     self._refresh_derived(lane)
 
-        # 2. Stochastic shopper arrival (mostly chooses shortest lane thanks to QueueSense!)
         sim_lanes = [lane for lane in self.lanes.values() if lane.source != "esp32-hardware"]
         if sim_lanes and self._rng.random() < 0.28:
             fastest = recommend_fastest_lane(sim_lanes)
-            if fastest and self._rng.random() < 0.72:
-                chosen = fastest
-            else:
-                chosen = self._rng.choice(sim_lanes)
+            chosen = fastest if (fastest and self._rng.random() < 0.72) else self._rng.choice(sim_lanes)
             if chosen.queue_count < 12:
                 chosen.queue_count += 1
                 chosen.last_event = "+1 Entry (IR Gate)"
@@ -208,6 +228,16 @@ class MultiLaneManager:
             if self._total_samples > 0
             else 100.0
         )
+
+        if self.usb_connected and self.usb_mode == "hardware":
+            active_mode = "usb_live" if self.usb_verified else "usb_verifying"
+        elif self.usb_connected and self.usb_mode == "virtual":
+            active_mode = "virtual_demo"
+        elif self.simulator_running:
+            active_mode = "simulator"
+        else:
+            active_mode = "standby"
+
         return StoreSnapshot(
             lanes=lane_list,
             fastest_lane_id=fastest.lane_id if fastest else None,
@@ -218,5 +248,9 @@ class MultiLaneManager:
             store_avg_wait_min=avg_wait,
             sla_compliance_pct=sla_pct,
             simulator_running=self.simulator_running,
+            usb_connected=self.usb_connected,
+            usb_verified=self.usb_verified,
+            usb_port=self.usb_port,
+            active_mode=active_mode,
             alerts=generate_operational_alerts(lane_list),
         )

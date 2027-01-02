@@ -54,10 +54,17 @@ class TestQueueSenseUsbAndDesktop(unittest.TestCase):
         st = self.client.get("/api/v1/usb/status")
         self.assertEqual(st.status_code, 200)
         self.assertFalse(st.json()["connected"])
+        self.assertEqual(st.json()["verification_state"], "disconnected")
+
+        # Hub must be in standby with no fake lanes when USB is disconnected
+        hub_idle = self.client.get("/api/v1/lanes").json()
+        self.assertEqual(hub_idle["active_mode"], "standby")
+        self.assertEqual(hub_idle["lanes"], [])
 
         conn = self.client.post("/api/v1/usb/connect", json={"port": "VIRTUAL"})
         self.assertEqual(conn.status_code, 200)
         self.assertTrue(conn.json()["connected"])
+        self.assertTrue(conn.json()["verified"])
         self.assertEqual(conn.json()["mode"], "virtual")
 
         # Send +1 Entry and calibrate avg speed over USB bridge
@@ -70,7 +77,9 @@ class TestQueueSenseUsbAndDesktop(unittest.TestCase):
         self.assertEqual(tel["estimated_wait_min"], 1.5)
 
         # Verify USB telemetry synced into Multi-Lane Hub
-        lanes = self.client.get("/api/v1/lanes").json()["lanes"]
+        hub_live = self.client.get("/api/v1/lanes").json()
+        self.assertEqual(hub_live["active_mode"], "virtual_demo")
+        lanes = hub_live["lanes"]
         lane1 = next(lane for lane in lanes if lane["lane_id"] == "LANE-01")
         self.assertEqual(lane1["source"], "esp32-hardware")
         self.assertEqual(lane1["queue_count"], 1)
@@ -81,8 +90,37 @@ class TestQueueSenseUsbAndDesktop(unittest.TestCase):
         self.assertEqual(res_exit.json()["device_telemetry"]["queue_count"], 0)
         self.assertEqual(res_exit.json()["device_telemetry"]["total_served"], 1)
 
+        # Disconnecting USB returns Hub back to standby
         disc = self.client.post("/api/v1/usb/disconnect")
         self.assertFalse(disc.json()["connected"])
+        hub_after = self.client.get("/api/v1/lanes").json()
+        self.assertEqual(hub_after["active_mode"], "standby")
+        self.assertEqual(hub_after["lanes"], [])
+
+    def test_physical_port_handshake_verification(self) -> None:
+        bridge = self.app.state.usb_bridge
+        bridge.connected = True
+        bridge.mode = "hardware"
+        bridge.port = "COM4"
+        bridge.verified = False
+        bridge.verification_state = "verifying"
+
+        bridge._process_serial_line('QS_PONG:{"device":"QueueSense-ESP32","firmware":"1.1.0"}')
+        status = bridge.get_status()
+        self.assertTrue(status.verified)
+        self.assertEqual(status.verification_state, "verified")
+        self.assertIn("COM4", status.verification_detail)
+
+        bridge._process_serial_line(
+            'QS_JSON:{"lane_id":"LANE-01","lane_label":"KLH B08","queue_count":2,'
+            '"avg_billing_min":1.5,"estimated_wait_min":3.0,"status_band":"FAST",'
+            '"desk_busy":true,"desk_distance_cm":44.0,"total_served":5,"uptime_sec":30,'
+            '"last_event":"+1 Entry (IR Gate)"}'
+        )
+        hub = self.client.get("/api/v1/lanes").json()
+        self.assertEqual(hub["active_mode"], "usb_live")
+        self.assertEqual(hub["lanes"][0]["queue_count"], 2)
+        bridge.disconnect()
 
 
 if __name__ == "__main__":

@@ -233,7 +233,7 @@ def create_app(db_path: str | Path | None = None, enable_background_loop: bool =
 
     @app.post("/api/v1/simulator/toggle")
     async def toggle_simulator() -> dict[str, bool]:
-        manager.simulator_running = not manager.simulator_running
+        manager.set_simulator_enabled(not manager.simulator_running)
         snap = manager.build_snapshot()
         await ws_hub.broadcast_json(snap.model_dump_json())
         return {"simulator_running": manager.simulator_running}
@@ -259,7 +259,15 @@ def create_app(db_path: str | Path | None = None, enable_background_loop: bool =
 
     @app.post("/api/v1/usb/disconnect", response_model=UsbStatusSnapshot)
     async def usb_disconnect() -> UsbStatusSnapshot:
-        return usb_bridge.disconnect()
+        status = usb_bridge.disconnect()
+        await ws_hub.broadcast_json(manager.build_snapshot().model_dump_json())
+        return status
+
+    @app.post("/api/v1/usb/verify", response_model=UsbStatusSnapshot)
+    async def usb_verify() -> UsbStatusSnapshot:
+        status = usb_bridge.verify_port()
+        await ws_hub.broadcast_json(manager.build_snapshot().model_dump_json())
+        return status
 
     @app.post("/api/v1/usb/command", response_model=UsbStatusSnapshot)
     async def usb_command(req: UsbCommandRequest) -> UsbStatusSnapshot:

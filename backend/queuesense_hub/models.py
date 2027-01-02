@@ -76,7 +76,11 @@ class StoreSnapshot(BaseModel):
     total_served: int = 0
     store_avg_wait_min: float = 0.0
     sla_compliance_pct: float = 100.0
-    simulator_running: bool = True
+    simulator_running: bool = False
+    usb_connected: bool = False
+    usb_verified: bool = False
+    usb_port: str | None = None
+    active_mode: str = "standby"
     alerts: list[LoadAlert] = Field(default_factory=list)
     timestamp: datetime = Field(default_factory=lambda: datetime.now(UTC))
 

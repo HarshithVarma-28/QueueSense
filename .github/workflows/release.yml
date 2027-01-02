@@ -36,7 +36,8 @@ jobs:
       - name: Build Fast-Start Dir Bundle + Windows Setup Wizard
         shell: pwsh
         run: |
-          pyinstaller --noconfirm --clean --onedir --windowed --name QueueSense --icon desktop/queuesense.ico `
+          pyinstaller --noconfirm --clean --onedir --windowed --name QueueSense `
+            --icon desktop/queuesense.ico --version-file desktop/version_info.txt `
             --paths backend --distpath releases/onedir_dist --workpath build_tmp_dir `
             --add-data "dashboard;dashboard" --add-data "hardware;hardware" --add-data "firmware;firmware" `
             --add-data "media;media" --add-data "docs;docs" --add-data "simulation;simulation" `
@@ -51,6 +52,21 @@ jobs:
           Copy-Item -Force desktop/queuesense.ico releases/QueueSense_dir/queuesense.ico
           choco install innosetup -y --no-progress
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" releases/QueueSenseInstaller.iss
+      - name: Sign Windows Binaries (When Authenticode Cert Secrets Are Configured)
+        shell: pwsh
+        env:
+          PFX_B64: ${{ secrets.WINDOWS_PFX_BASE64 }}
+          PFX_PASS: ${{ secrets.WINDOWS_PFX_PASSWORD }}
+        run: |
+          if ($env:PFX_B64 -and $env:PFX_PASS) {
+            $pfxPath = Join-Path $env:TEMP "queuesense_sign.pfx"
+            [IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:PFX_B64))
+            $signtool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Recurse -Filter signtool.exe | Select-Object -Last 1 -ExpandProperty FullName
+            & $signtool sign /f $pfxPath /p $env:PFX_PASS /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 releases/QueueSense-Windows-x64-Portable.exe releases/QueueSense-Windows-x64-Installer.exe
+            Remove-Item $pfxPath -Force
+          } else {
+            Write-Host "No WINDOWS_PFX_BASE64 secret configured; shipping unsigned community build with SHA256SUMS."
+          }
           Compress-Archive -Path releases/QueueSense-Windows-x64-Portable.exe,README.md,LICENSE -DestinationPath releases/QueueSense-Windows-x64-Portable.zip -Force
       - uses: actions/upload-artifact@v4
         with:
@@ -73,9 +89,18 @@ jobs:
           python3 -m pip install --upgrade pip
           pip3 install -r requirements-dev.txt pyinstaller pillow
           python3 -m unittest discover -s tests -v
-      - name: Build QueueSense Studio.app + DMG + ZIP
+      - name: Build QueueSense Studio.app + Sign/Notarize + DMG
+        env:
+          MAC_CERT_B64: ${{ secrets.MACOS_CERT_P12_BASE64 }}
+          MAC_CERT_PASS: ${{ secrets.MACOS_CERT_PASSWORD }}
+          MAC_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
         run: |
-          pyinstaller --noconfirm --clean --windowed --name "QueueSense Studio" --distpath releases --workpath build_tmp \
+          pyinstaller --noconfirm --clean --windowed --name "QueueSense Studio" \
+            --osx-bundle-identifier "com.queuesense.studio" \
+            --distpath releases --workpath build_tmp \
             --paths backend --add-data "dashboard:dashboard" --add-data "hardware:hardware" \
             --add-data "firmware:firmware" --add-data "media:media" --add-data "docs:docs" \
             --add-data "simulation:simulation" \
@@ -84,11 +109,30 @@ jobs:
             --hidden-import serial.tools.list_ports --hidden-import webview \
             desktop/QueueSenseDesktop.py
           "./releases/QueueSense Studio.app/Contents/MacOS/QueueSense Studio" --headless-smoke
+
+          if [ -n "$MAC_CERT_B64" ] && [ -n "$MAC_SIGN_IDENTITY" ]; then
+            echo "$MAC_CERT_B64" | base64 --decode > cert.p12
+            security create-keychain -p buildpass build.keychain
+            security default-keychain -s build.keychain
+            security unlock-keychain -p buildpass build.keychain
+            security import cert.p12 -k build.keychain -P "$MAC_CERT_PASS" -T /usr/bin/codesign
+            security set-key-partition-list -S apple-tool:,apple: -s -k buildpass build.keychain
+            codesign --deep --force --options runtime --sign "$MAC_SIGN_IDENTITY" "releases/QueueSense Studio.app"
+            rm -f cert.p12
+          else
+            codesign --deep --force -s - "releases/QueueSense Studio.app"
+          fi
+
           ditto -c -k --sequesterRsrc --keepParent "releases/QueueSense Studio.app" releases/QueueSense-macOS-AppleSilicon.zip
           mkdir -p releases/dmg_stage
           cp -R "releases/QueueSense Studio.app" releases/dmg_stage/
           ln -s /Applications releases/dmg_stage/Applications
           hdiutil create -volname "QueueSense Studio" -srcfolder releases/dmg_stage -ov -format UDZO releases/QueueSense-macOS-AppleSilicon.dmg
+
+          if [ -n "$APPLE_ID" ] && [ -n "$APPLE_TEAM_ID" ] && [ -n "$APPLE_APP_PASSWORD" ]; then
+            xcrun notarytool submit releases/QueueSense-macOS-AppleSilicon.dmg --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" --wait
+            xcrun stapler staple releases/QueueSense-macOS-AppleSilicon.dmg
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: macos-release
@@ -124,39 +168,34 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
-      - name: Generate Clear User-Friendly Release Notes
+      - name: Generate SHA256SUMS & User-Friendly Release Notes
         run: |
+          mkdir -p release_files
+          cp artifacts/windows-release/* artifacts/macos-release/* artifacts/python-firmware-packages/* release_files/
+          (cd release_files && sha256sum * > SHA256SUMS.txt)
           cat << 'EOF' > release_notes.md
           ## QueueSense Studio — *"Know Your Wait Before You Stand!"*
+
+          ### Realistic USB-Verified Architecture
+          - **Hardware-First Behavior:** USB Hardware Twin, Multi-Lane Store Hub, and Customer Signage remain in **Standby** until a QueueSense ESP32 USB port is connected and verified via handshake (`PING` → `QS_PONG` / `QS_JSON`).
+          - **Live Port Inspection:** Displays exact COM/tty port, USB-UART chip, `VID:PID`, baud rate (`115200`), and live verification status (`Verified` / `Verifying` / `Unverified`).
 
           ### Which File Should I Download?
 
           | Your Device | Download File | How to Run |
           |---|---|---|
-          | 🪟 **Windows 10 / 11 (Recommended)** | **`QueueSense-Windows-x64-Installer.exe`** | Run installer → creates Start Menu & Desktop shortcuts |
-          | 🪟 **Windows 10 / 11 (Portable)** | **`QueueSense-Windows-x64-Portable.exe`** | Double-click directly (no install required; includes *"Install to PC"* button) |
+          | 🪟 **Windows 10 / 11 (Recommended)** | **`QueueSense-Windows-x64-Installer.exe`** | Run setup wizard → Start Menu & Desktop shortcuts |
+          | 🪟 **Windows 10 / 11 (Portable)** | **`QueueSense-Windows-x64-Portable.exe`** | Double-click directly (includes *"Install to PC"* button) |
           | 🍎 **macOS (Apple Silicon M1–M4)** | **`QueueSense-macOS-AppleSilicon.dmg`** | Open `.dmg` and drag **QueueSense Studio** into **Applications** |
           | 🍎 **macOS (Zipped App)** | **`QueueSense-macOS-AppleSilicon.zip`** | Unzip and open **QueueSense Studio.app** |
           | 🔌 **ESP32 Hardware Firmware** | **`QueueSense-ESP32-Firmware-Kit.zip`** | Flash `firmware/QueueSense/QueueSense.ino` to your ESP32 |
           | 🐍 **Python Package** | **`queuesense_hub-*.whl`** | `pip install queuesense_hub-*.whl` (`queuesense-hub` / `queuesense-desktop`) |
           | 🐳 **Docker (Server / Raspberry Pi)** | GitHub Packages (GHCR) | `docker pull ghcr.io/harshithvarma-28/queuesense-hub:latest` |
-
-          ---
-
-          ### Quick Tips for First Launch
-          - **Plug & Play USB:** Connect your QueueSense ESP32 via USB — QueueSense Studio auto-detects the COM/Serial port at `115200` baud and displays the live OLED Digital Twin, Ultrasonic Radar, and Multi-Lane Hub.
-          - **No Hardware Yet?** Click **"Try Virtual USB Demo"** inside the app to test every feature immediately.
-          - **Windows SmartScreen / macOS Gatekeeper:** If an unsigned-app warning appears on first launch, click **More info → Run anyway** (Windows) or **Right-click → Open** (macOS).
+          | 🔐 **Integrity Checksums** | **`SHA256SUMS.txt`** | Verify SHA-256 hash of any downloaded package |
           EOF
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           body_path: release_notes.md
-          files: |
-            artifacts/windows-release/QueueSense-Windows-x64-Installer.exe
-            artifacts/windows-release/QueueSense-Windows-x64-Portable.exe
-            artifacts/windows-release/QueueSense-Windows-x64-Portable.zip
-            artifacts/macos-release/QueueSense-macOS-AppleSilicon.dmg
-            artifacts/macos-release/QueueSense-macOS-AppleSilicon.zip
-            artifacts/python-firmware-packages/*
+          files: release_files/*
           generate_release_notes: true
